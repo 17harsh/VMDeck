@@ -8,6 +8,7 @@ namespace VMDeck.Services
     internal sealed class SavedVm
     {
         public string Name { get; set; }
+        public string SshAlias { get; set; }
         public string Path { get; set; }
 
         internal static SavedVm Create(string name, string path)
@@ -28,6 +29,7 @@ namespace VMDeck.Services
         public List<SavedVm> Vms { get; set; }
         public string Selected { get; set; }
         public bool Dark { get; set; }
+        public bool ShowLocations { get; set; }
         public bool Compact { get; set; }
         public bool Topmost { get; set; }
         public int? Left { get; set; }
@@ -50,9 +52,13 @@ namespace VMDeck.Services
                     throw new InvalidDataException();
 
                 var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var aliases = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 foreach (var vm in settings.Vms)
                 {
                     if (vm == null || string.IsNullOrWhiteSpace(vm.Name))
+                        throw new InvalidDataException();
+
+                    if (vm.SshAlias != null && (!GuestSsh.ValidAlias(vm.SshAlias) || !aliases.Add(vm.SshAlias)))
                         throw new InvalidDataException();
 
                     vm.Path = Vmrun.Normalize(vm.Path);

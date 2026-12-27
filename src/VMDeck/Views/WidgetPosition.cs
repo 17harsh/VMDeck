@@ -27,9 +27,9 @@ namespace VMDeck.Views
                 return Math.Max(min, Math.Min(position, max));
 
             // Compare with the last displayed position so a pull away releases immediately.
-            if (previous > position && Math.Abs(position - min) <= snapDistance)
+            if (previous > position && position <= min + snapDistance)
                 return min;
-            if (previous < position && Math.Abs(max - position) <= snapDistance)
+            if (previous < position && position >= max - snapDistance)
                 return max;
             return position;
         }

@@ -21,6 +21,7 @@ namespace VMDeck.Tests
             var interior = new System.Drawing.Point(-500, 100);
             if (WidgetPosition.Fit(widget, area, interior) != corner ||
                 WidgetPosition.Fit(widget, area, corner) != widget.Location ||
+                WidgetPosition.Fit(new System.Drawing.Rectangle(-280, -90, 360, 500), area, interior) != corner ||
                 WidgetPosition.Fit(widget, area, null) != widget.Location ||
                 WidgetPosition.Fit(widget, area, new System.Drawing.Point(-500, 0)) != new System.Drawing.Point(-360, 20) ||
                 WidgetPosition.Fit(new System.Drawing.Rectangle(-381, 21, 360, 500), area, interior) !=
@@ -29,6 +30,8 @@ namespace VMDeck.Tests
                     new System.Drawing.Point(-360, 300))
                 throw new Exception("Widget position check failed.");
 
+            GuestTests.Run();
+            Console.WriteLine("PASS: Linux guest metrics and SSH argument validation.");
             M3Tests.Run();
             Console.WriteLine("PASS: VM process identity and metric history.");
             M2Tests.Run();
@@ -50,7 +53,7 @@ namespace VMDeck.Tests
             }
             finally
             {
-                window.Close();
+                window.Exit();
             }
         }
 

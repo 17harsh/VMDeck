@@ -48,18 +48,30 @@ namespace VMDeck.Tests
             {
                 var file = Path.Combine(folder, "settings.json");
                 var path = Path.Combine(folder, "test.vmx");
-                File.WriteAllText(path, "");
+                File.WriteAllLines(path, new[] { "memsize = \"2048\"", "numvcpus = \"2\"", "guestOS = \"ubuntu-64\"" });
+                var config = VmConfiguration.Read(path);
+                Check(config.Hardware.Contains("2 vCPU") && config.Hardware.Contains("MiB"));
+                Check(config.Os == "Ubuntu (64-bit)" && config.AllocatedMiB == 2048);
+                Check(VmConfiguration.Read(Path.Combine(folder, "missing.vmx")) == null);
                 string warning;
                 var settings = Settings.Load(file, out warning);
                 Check(warning == null && settings.Vms.Count == 0);
                 var vm = SavedVm.Create("Test", path);
+                vm.SshAlias = "linux-test";
                 settings.Vms.Add(vm);
                 settings.Selected = path;
+                settings.ShowLocations = true;
+                settings.Compact = true;
+                settings.Dark = true;
+                settings.Topmost = true;
                 settings.Save(file);
                 vm.Name = "Renamed";
                 settings.Save(file);
                 var loaded = Settings.Load(file, out warning);
                 Check(loaded.Selected == path && loaded.Vms[0].Name == "Renamed");
+                Check(loaded.Vms[0].SshAlias == "linux-test");
+                vm.SshAlias = null;
+                Check(loaded.ShowLocations && loaded.Compact && loaded.Dark && loaded.Topmost);
                 settings.Vms.Add(new SavedVm { Name = "Duplicate", Path = path.ToUpperInvariant() });
                 settings.Save(file);
                 Check(Settings.Load(file, out warning).Vms.Count == 0 && warning != null);
@@ -83,6 +95,7 @@ namespace VMDeck.Tests
             var entries = new[] { first, second };
             await VmEntry.RefreshAsync(runner, entries);
             Check(first.CanStart && second.CanStart);
+            Check(first.Cpu == "—" && first.Ram == "—");
 
             var stale = new TaskCompletionSource<HashSet<string>>();
             runner.NextList = stale.Task;
@@ -96,14 +109,15 @@ namespace VMDeck.Tests
             await start;
             stale.SetResult(new HashSet<string>());
             await refresh;
-            Check(first.CanShutdown && second.CanStart);
+            Check(first.CanShutdown && first.Message == null && second.CanStart);
+            Check(first.Cpu == "Unavailable" && first.Ram == "Unavailable");
 
             runner.IgnoreStop = true;
             await Power(first, runner, false);
             Check(first.CanShutdown && first.Message.Contains("Timed out"));
             runner.IgnoreStop = false;
             await Power(first, runner, false);
-            Check(first.CanStart);
+            Check(first.CanStart && first.Status == "Stopped" && first.Message == null);
             runner.Running.Add(vm.Path);
             await Power(first, runner, true);
             Check(first.CanShutdown && runner.Starts == 1);

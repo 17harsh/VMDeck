@@ -4,7 +4,9 @@
     <OutputType>WinExe</OutputType>
     <RootNamespace>VMDeck</RootNamespace>
     <AssemblyName>VMDeck</AssemblyName>
+    <ApplicationIcon>VMDeck.ico</ApplicationIcon>
     <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <Prefer32Bit>false</Prefer32Bit>
     <Configuration Condition="'$(Configuration)' == ''">Debug</Configuration>
     <OutputPath>bin\$(Configuration)\</OutputPath>
     <DebugType>pdbonly</DebugType>
@@ -14,9 +16,9 @@
     <Reference Include="System" />
     <Reference Include="System.Core" />
     <Reference Include="System.Drawing" />
+    <Reference Include="System.ServiceProcess" />
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Web.Extensions" />
-    <Reference Include="Microsoft.VisualBasic" />
     <Reference Include="System.Xaml" />
     <Reference Include="WindowsBase" />
     <Reference Include="PresentationCore" />
@@ -29,7 +31,18 @@
     <Compile Include="Services\Settings.cs" />
     <Compile Include="Services\VmProcess.cs" />
     <Compile Include="Services\MetricHistory.cs" />
+    <Compile Include="Services\HostMetrics.cs" />
+    <Compile Include="Services\GuestMetrics.cs" />
+    <Compile Include="Services\GuestSsh.cs" />
+    <Compile Include="Services\Workstation.cs" />
+    <Compile Include="Views\KeyboardCues.cs" />
+    <Compile Include="Services\VmConfiguration.cs" />
+    <Compile Include="Views\MetricChart.cs" />
     <Compile Include="ViewModels\VmEntry.cs" />
+    <Page Include="Views\GuestWizard.xaml" />
+    <Compile Include="Views\GuestWizard.xaml.cs" />
+    <Page Include="Views\VmDialog.xaml" />
+    <Compile Include="Views\VmDialog.xaml.cs" />
     <Page Include="Views\MainWindow.xaml" />
     <Compile Include="Views\MainWindow.xaml.cs" />
     <Compile Include="Views\WidgetPosition.cs" />

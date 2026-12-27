@@ -22,6 +22,7 @@ namespace VMDeck.Services
     public sealed class Vmrun : IVmrun
     {
         private readonly string executable;
+        internal string Executable => executable;
 
         public Vmrun(string configuredPath = null)
         {

@@ -1,6 +1,6 @@
 ﻿# VMDeck — Progress
 
-Current status: M5 complete. Remaining manual checks deferred.
+Current status: M6 complete. Owner confirmed manual testing passed. Awaiting the M6 commit before repeating M5.
 
 ## Milestones
 - [x] M0 — Skeleton
@@ -8,7 +8,9 @@ Current status: M5 complete. Remaining manual checks deferred.
 - [x] M2 — Saved list and power controls
 - [x] M3 — Resource monitoring
 - [x] M4 — Widget UX
-- [x] M5 — Verification and packaging
+- [x] M5 — Verification and packaging (initial release)
+- [x] M6 — Dashboard and optional Linux guest monitoring
+- [ ] Repeat M5 — Release verification, packaging and GitHub README after M6 commit
 
 ## M0 — 2026-12-27
 Created the .NET Framework 4.8 WPF solution and dependency-free smoke test.
@@ -63,8 +65,75 @@ Release build and automated tests passed. The ignored archive `artifacts/VMDeck.
 With Ubuntu running, the expanded widget averaged 0.052% of host CPU and 55.6 MiB working set over 30 seconds (57.2 MiB peak). It stayed responsive and Ubuntu remained running after Exit.
 Deferred manual checks: stopped-state measurement, external state changes, second live VM, visual Task Manager comparison, full keyboard navigation, high DPI and multiple monitors.
 
+## M6 — Dashboard and optional Linux guest monitoring
+
+### Widget refinement — 2026-12-27
+Added high-contrast focus, themed VM dialogs and selector, rounded corners, icon controls, a settings gear, a title-bar pin and a VM path reveal. Moved the view toggle beside power controls. Shortened uptime, reduced bottom spacing and added graph grids and headroom.
+Debug build and automated tests passed. Checked both theme previews, focus traversal, selector, location reveal, pin, compact mode and shutdown dialog focus. No power commands were issued.
+
+### Dashboard redesign — 2026-12-27
+Implemented UX_SPECIFICATION.md with a shared header, host resources, per-VM tiles, compact selector, global location toggle and tray-only Exit. Added read-only VMX allocation and vCPU details when available. Kept the existing two-second metrics and three-second status intervals.
+Debug build and automated tests passed. Checked both layouts, host readings, selection, theme, pin, path visibility, rename, removal and settings restoration with one running VM and a temporary stopped entry. Tray Exit left the running VM untouched. No real power commands were issued.
+
+Both themes use the same keyboard focus thickness, reduced by 25%. Verified stable button and dialog layouts in the Debug build. Automated tests passed.
+
+Keyboard focus now uses a fixed overlay. Release tests confirmed button and dialog positions stay stable in both themes.
+
+Embedded the blue cube icon in VMDeck.exe and used it for the Windows tray. Verified the 16-pixel preview, tray exit and Debug tests.
+
+Added the Workstation footer with read-only Authorization service status, configured OS labels, wider filled CPU graphs, host-scaled RAM bars and compact VM metrics. Added a location icon, draggable rename title and direct removal. Keyboard outlines clear on mouse input. Fast corner moves snap during dragging.
+Debug build and tests passed. Verified both layouts, service status, keyboard/mouse focus, simulated corner overshoot, rename and removal. The Open VMware action and physical drag gestures remain for manual review.
+
+Reduced the expanded width to 80% (666 at standard scaling). Verified both layouts and reran the Debug tests.
+
+Increased CPU chart height by 15%, thinned its line by 30%, removed the baseline stroke and widened the gap to RAM bars. Fixed the location icon and path alignment. Added a green running indicator for the Authorization service. Debug tests and visual checks passed.
+
+Shortened the host RAM bar by 5% on the right. Verified the extra 10-pixel gap in the Release build. Automated tests passed.
+
+Set host and VM CPU charts to 40 pixels at standard scaling and renamed the tile label to VM RAM. Debug tests passed. Verified all three charts in a two-entry window rendered at 40 pixels.
+
+Added a subtle red tint to enabled Shutdown buttons. Verified both layouts and themes. Debug tests passed.
+
+VM RAM now compares Windows process working set with configured VMX RAM. Guest usage remains outside scope. Compact power icons use green and red tints. Shutdown defaults to blue Cancel with faint red Shutdown. Release build and tests passed. Verified both themes and a simulated 1.0 / 2.0 GB (50%) reading. Enter canceled the test dialog. No VM power commands were issued.
+
+Added 6 pixels below compact status messages. Verified the original height returns when the message clears. Debug tests passed.
+
+Shutdown opens with Cancel highlighted. Verified immediate Enter cancels, Enter on highlighted Shutdown confirms, Esc cancels both dialog types and Esc hides the widget. Debug build and tests passed. No VM power commands were issued.
+
+Removed the shutdown success message. The yellow transition indicator gives way to Stopped. Debug tests verified that timeout details remain visible.
+
+### Linux guest monitoring — 2026-12-27
+Added opt-in SSH guest CPU and RAM in both modes. Use the three-dot menu on a VM tile to open SSH monitoring. Test the Windows SSH alias and save after verification. Turn off disables monitoring. The connection requires an existing trusted host and key authentication. No credentials are stored.
+Debug build and automated tests passed. Verified simulated guest readings, both layouts, disabling monitoring and unavailable guest readings while the VM remained Running. The Ubuntu profile rejected key authentication. No permanent VM association or SSH configuration changes were made.
+
+Only running VMs show metrics and their divider. Shutdown highlights neutral Cancel. Rename highlights blue OK and selects the name for editing. Verified all five status layouts and both dialog defaults. Debug tests passed.
+
+Renamed the expanded process CPU label to VM CPU. Compact mode now shows host and optional guest readings only. Debug tests passed and both layouts were verified with simulated guest readings.
+
+Starting and Shutting down now use yellow status dots in both themes. Verified compact and expanded indicators with simulated states. Release build and automated tests passed.
+
+Increased expanded width by 10% to 732 pixels at standard scaling. Compact width remains 392 pixels. Verified mode switching and Release tests.
+
+Added a pencil beside the VM name and a three-dot menu for SSH and removal. Removal defaults to Cancel. Dialog outlines clear on input. The SSH wizard checks access before saving and offers public-key installation after rejected authentication.
+Debug build and tests passed. Verified menu targeting, removal cancellation and confirmation with a temporary entry, rename emphasis and wizard Retry/Back while Ubuntu was stopped. No key was installed by the wizard.
+
+Made the pencil borderless and the three-dot menu text-only. Delete VM confirms that only the saved entry is removed. Debug build and tests passed.
+
+Removed the default WPF icon gutter from the options menu. Verified the rendered text-only menu and Release tests.
+
+The SSH wizard now checks VM status before testing the connection. Verified the stopped-VM message and Release tests.
+
+Removed the start success message to match shutdown. Release tests verified Running with no success message.
+
+Errors and timeouts now use red text. Verified both dashboard modes and themes with a simulated timeout. Release tests passed.
+
+Disabled preferred 32-bit execution so Windows x64 can find its OpenSSH client. Debug tests passed. Confirmed the client reached Ubuntu and the profile rejected the current public key. Guest readings still need successful key setup.
+
+### M6 completion
+Owner confirmed M6 worked in manual testing. Updated the project overview PDF and standalone UX specification with eight WPF captures using sample data. Verified the four rendered PDF pages and image references.
+
 ## Next task
-Review the package and complete the deferred checks when convenient.
+After the owner commits M6, repeat M5. Add README.md for GitHub, verify Release and refresh the ZIP and setup instructions. The current ZIP contains the earlier release.
 ## Update format (keep short)
 - Milestone and date:
 - Changes:

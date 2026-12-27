@@ -1,0 +1,27 @@
+﻿<Window x:Class="VMDeck.Views.GuestWizard"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Guest monitoring" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent"
+        Foreground="{DynamicResource Ink}" FontFamily="Segoe UI" FontSize="13" Width="410" SizeToContent="Height">
+    <Border CornerRadius="14" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Edge}"
+            BorderThickness="1" Padding="18">
+        <StackPanel>
+            <TextBlock x:Name="Heading" FontSize="18" FontWeight="SemiBold" Background="Transparent"
+                       MouseLeftButtonDown="Drag" />
+            <TextBlock x:Name="Instructions" TextWrapping="Wrap" Margin="0,10" />
+            <TextBox x:Name="Profile" AutomationProperties.Name="SSH host alias" Margin="0,0,0,10" />
+            <TextBlock x:Name="Status" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,0,0,10" />
+            <Button x:Name="Install" Content="Install public key" Click="InstallKey" Visibility="Collapsed"
+                    HorizontalAlignment="Left" Margin="0,0,0,12" />
+            <DockPanel>
+                <Button x:Name="Disable" Content="Turn off" Click="DisableMonitoring" DockPanel.Dock="Left" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="Back" Content="Back" Click="GoBack" Visibility="Collapsed" />
+                    <Button Content="Cancel" IsCancel="True" />
+                    <Button x:Name="Next" Content="Test connection" Click="Continue" IsDefault="True" Margin="0" />
+                </StackPanel>
+            </DockPanel>
+        </StackPanel>
+    </Border>
+</Window>

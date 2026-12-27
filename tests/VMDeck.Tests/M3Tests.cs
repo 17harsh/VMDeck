@@ -34,6 +34,14 @@ namespace VMDeck.Tests
             Check(VmProcess.Read(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
                 Guid.NewGuid().ToString("N"), "missing.vmx")) == null);
 
+            var memory = new MetricPoint { RamMiB = 1024, TotalMiB = 8192 };
+            Check(memory.RamPercent == 12.5 && new MetricPoint().RamPercent == null);
+            memory.TotalMiB = 2048;
+            Check(memory.RamPercent == 50);
+            var host = new HostMetrics();
+            var initial = host.Read().Single();
+            Check(initial.Cpu == null && initial.TotalMiB > 0 && initial.RamMiB >= 0 &&
+                initial.RamMiB <= initial.TotalMiB);
             var history = new MetricHistory();
             var other = new MetricHistory();
             var first = history.Add(Sample(1, 1), 4);

@@ -3,9 +3,6 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
-using System.Linq;
-using System.Windows;
-using System.Windows.Media;
 using System.Threading;
 using System.Threading.Tasks;
 using VMDeck.Services;
@@ -18,56 +15,104 @@ namespace VMDeck.ViewModels
         private bool busy;
         private readonly MetricHistory history = new MetricHistory();
         private MetricPoint latest;
+        private double? allocatedMiB;
 
-        internal IEnumerable<MetricPoint> History => history.Points;
-        public string Metrics
+        private readonly MetricHistory guestHistory = new MetricHistory();
+        private CancellationTokenSource guestSession;
+        private MetricPoint guestPoint;
+
+        public string SshAlias { get; private set; }
+        public bool GuestEnabled => SshAlias != null;
+        public bool ShowGuestMetrics => GuestEnabled && IsRunning;
+        public string GuestCpu => guestPoint?.Cpu == null ? MissingMetric : $"{guestPoint.Cpu:F1}%";
+        public string GuestRam => guestPoint?.RamText ?? MissingMetric;
+        public double GuestRamPercent => guestPoint?.RamPercent ?? 0;
+        public MetricPoint[] GuestSamples => Status == "Running" ? guestHistory.Snapshot() : null;
+        public string GuestMessage { get; private set; }
+
+        internal void SetSshAlias(string alias)
+        {
+            StopGuest();
+            SshAlias = alias;
+            UpdateGuest();
+            Notify();
+        }
+
+        internal void StopGuest()
+        {
+            if (guestSession != null)
+            {
+                guestSession.Cancel();
+                guestSession = null;
+            }
+            guestPoint = null;
+            guestHistory.Clear();
+            GuestMessage = null;
+        }
+
+        private void UpdateGuest()
+        {
+            if (!GuestEnabled || Status != "Running")
+            {
+                StopGuest();
+                return;
+            }
+            if (guestSession != null)
+                return;
+
+            var session = new CancellationTokenSource();
+            guestSession = session;
+            var alias = SshAlias;
+            var readings = new Progress<MetricPoint>(point =>
+            {
+                if (guestSession != session || Status != "Running")
+                    return;
+                guestPoint = point;
+                guestHistory.Append(point ?? new MetricPoint());
+                GuestMessage = point == null ? "Guest readings unavailable. Check the SSH alias, key and known host." : null;
+                Notify();
+            });
+            Task.Run(async () =>
+            {
+                using (session)
+                    await GuestSsh.MonitorAsync(alias, readings, session.Token);
+            });
+        }
+
+
+        public MetricPoint[] Samples => Status == "Running" ? history.Snapshot() : null;
+        public string Cpu => latest?.Cpu == null ? MissingMetric : $"{latest.Cpu:F1}%";
+        public string Ram => latest?.RamText ??
+            (latest?.RamMiB == null ? MissingMetric : $"{latest.RamMiB:N0} MiB");
+        public double RamPercent => latest?.RamPercent ?? 0;
+        public string Os { get; private set; }
+        private string MissingMetric => Status == "Running" ? "Unavailable" : "—";
+        public string Configuration { get; private set; }
+        public string Uptime
         {
             get
             {
-                if (Status != "Running")
+                if (latest?.Uptime == null)
                     return null;
-                if (latest == null || !latest.RamMiB.HasValue)
-                    return "Host metrics unavailable";
 
-                var cpu = latest.Cpu.HasValue ? latest.Cpu.Value.ToString("F1") + "%" : "unavailable";
-                return $"Host CPU {cpu}    Host RAM {latest.RamMiB:F0} MiB";
+                var elapsed = latest.Uptime.Value;
+                var days = elapsed.Days > 0 ? $"{elapsed.Days}d " : "";
+                return $"Uptime estimate · {days}{elapsed:hh\\:mm\\:ss}";
             }
         }
 
-        public string Uptime => latest?.Uptime == null ? null :
-            $"Uptime estimate {latest.Uptime.Value:dd\\:hh\\:mm\\:ss} (days:hours:minutes:seconds)";
-
-        private double RamMaximum => Math.Max(1, Math.Ceiling(History.Max(p => p.RamMiB) ?? 0));
-        public string RamScale => $"Host RAM · 0–{RamMaximum:F0} MiB";
-        public Geometry CpuGraph => Graph(p => p.Cpu, 100);
-        public Geometry RamGraph => Graph(p => p.RamMiB, RamMaximum);
-
-        private Geometry Graph(Func<MetricPoint, double?> read, double maximum)
+        internal async Task LoadConfigurationAsync(CancellationToken closing)
         {
-            var graph = new StreamGeometry();
-            using (var pencil = graph.Open())
+            var text = await Task.Run(() => VmConfiguration.Read(Path));
+            if (!closing.IsCancellationRequested)
             {
-                double x = 299 - (History.Count() - 1) * 5;
-                bool connected = false;
-                foreach (var sample in History)
-                {
-                    var value = read(sample);
-                    if (value.HasValue)
-                    {
-                        var point = new Point(x, 39 - 38 * value.Value / maximum);
-                        if (!connected)
-                        {
-                            pencil.BeginFigure(point, false, false);
-                            pencil.LineTo(new Point(x - 0.1, point.Y), true, false);
-                        }
-                        pencil.LineTo(point, true, false);
-                    }
-                    connected = value.HasValue;
-                    x += 5;
-                }
+                Os = text?.Os;
+                Configuration = text?.Hardware;
+                allocatedMiB = text?.AllocatedMiB;
+                if (latest != null)
+                    latest.TotalMiB = allocatedMiB;
+                Notify();
             }
-            graph.Freeze();
-            return graph;
         }
 
         internal async Task SampleAsync(CancellationToken closing)
@@ -81,6 +126,7 @@ namespace VMDeck.ViewModels
                 return;
 
             latest = history.Add(sample, Environment.ProcessorCount);
+            latest.TotalMiB = allocatedMiB;
             Notify();
         }
 
@@ -89,7 +135,8 @@ namespace VMDeck.ViewModels
         public string Status { get; private set; } = "Unknown";
         public string Message { get; private set; }
         public bool CanStart => !busy && Status == "Stopped";
-        public bool CanShutdown => !busy && Status == "Running";
+        public bool IsRunning => Status == "Running";
+        public bool CanShutdown => !busy && IsRunning;
         public bool CanEdit => !busy;
 
         public event PropertyChangedEventHandler PropertyChanged;
@@ -98,6 +145,7 @@ namespace VMDeck.ViewModels
         {
             Name = vm.Name;
             Path = vm.Path;
+            SshAlias = vm.SshAlias;
         }
 
         internal void Rename(string name)
@@ -126,10 +174,11 @@ namespace VMDeck.ViewModels
                 latest = history.Add(null, Environment.ProcessorCount);
             }
             Message = message;
+            UpdateGuest();
             Notify();
         }
 
-        internal static async Task RefreshAsync(IVmrun runner, IEnumerable<VmEntry> entries)
+        internal static async Task<bool> RefreshAsync(IVmrun runner, IEnumerable<VmEntry> entries)
         {
             var pending = new Dictionary<VmEntry, int>();
             foreach (var entry in entries)
@@ -139,7 +188,7 @@ namespace VMDeck.ViewModels
             }
 
             if (pending.Count == 0)
-                return;
+                return true;
 
             HashSet<string> running = null;
             string error = null;
@@ -163,6 +212,7 @@ namespace VMDeck.ViewModels
                 else
                     entry.Update(running, error ?? (entry.Status == "Unknown" ? null : entry.Message));
             }
+            return running != null;
         }
 
         internal async Task PowerAsync(IVmrun runner, bool start, CancellationToken closing,
@@ -172,6 +222,7 @@ namespace VMDeck.ViewModels
                 return;
 
             busy = true;
+            StopGuest();
             if (Status == "Running")
                 latest = history.Add(null, Environment.ProcessorCount);
             revision++;
@@ -216,7 +267,7 @@ namespace VMDeck.ViewModels
                     running = await runner.ListAsync();
                     if (running.Contains(Path) == start)
                     {
-                        Update(running, error ?? (start ? "Start confirmed." : "Shutdown confirmed."));
+                        Update(running, error);
                         return;
                     }
 

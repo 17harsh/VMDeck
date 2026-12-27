@@ -11,7 +11,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using Forms = System.Windows.Forms;
 using System.Windows.Threading;
-using Microsoft.VisualBasic;
+using System.Windows.Automation;
 using Microsoft.Win32;
 using VMDeck.Services;
 using VMDeck.ViewModels;
@@ -27,6 +27,8 @@ namespace VMDeck.Views
         private readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
         private readonly CancellationTokenSource closing = new CancellationTokenSource();
         private readonly DispatcherTimer metricsTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        private readonly HostMetrics hostMetrics = new HostMetrics();
+        private bool exiting;
         private bool sampling;
         private IVmrun runner;
         private bool refreshing;
@@ -42,11 +44,29 @@ namespace VMDeck.Views
         {
             file = settingsFile;
             InitializeComponent();
+            KeyboardCues.Attach(this);
+            KeyDown += (s, e) =>
+            {
+                if (e.Key == Key.Escape && !Selector.IsDropDownOpen)
+                {
+                    e.Handled = true;
+                    Hide();
+                }
+            };
             Selector.ItemsSource = entries;
+            Tiles.ItemsSource = entries;
+            Closing += (s, e) =>
+            {
+                if (!exiting)
+                {
+                    e.Cancel = true;
+                    Hide();
+                }
+            };
             string warning;
             settings = Settings.Load(file, out warning);
             Dark.IsChecked = settings.Dark;
-            Pin.IsChecked = settings.Topmost;
+            Light.IsChecked = !settings.Dark;
             ApplyPreferences();
             if (settings.Left.HasValue)
                 WindowStartupLocation = WindowStartupLocation.Manual;
@@ -69,7 +89,8 @@ namespace VMDeck.Views
             timer.Start();
             metricsTimer.Tick += async (s, e) => await SampleAsync();
             metricsTimer.Start();
-            await RefreshAsync();
+            await Task.WhenAll(RefreshAsync(), SampleAsync());
+            await Task.WhenAll(entries.Select(vm => vm.LoadConfigurationAsync(closing.Token)));
         }
 
         private void OnClosed(object sender, EventArgs args)
@@ -79,23 +100,25 @@ namespace VMDeck.Views
                 Save();
                 tray.Visible = false;
                 tray.ContextMenuStrip.Dispose();
+                tray.Icon.Dispose();
                 tray.Dispose();
             }
             timer.Stop();
             metricsTimer.Stop();
             closing.Cancel();
+            foreach (var vm in entries)
+                vm.StopGuest();
         }
 
         private void CreateTray()
         {
             var menu = new Forms.ContextMenuStrip();
-            menu.Items.Add("Show", null, (s, e) => ShowWidget());
-            menu.Items.Add("Hide", null, (s, e) => Hide());
-            menu.Items.Add("Exit", null, (s, e) => Close());
+            menu.Items.Add("Open VMDeck", null, (s, e) => ShowWidget());
+            menu.Items.Add("Exit", null, (s, e) => Exit());
             tray = new Forms.NotifyIcon
             {
                 Text = "VMDeck",
-                Icon = System.Drawing.SystemIcons.Application,
+                Icon = System.Drawing.Icon.ExtractAssociatedIcon(typeof(MainWindow).Assembly.Location),
                 ContextMenuStrip = menu,
                 Visible = true
             };
@@ -114,7 +137,11 @@ namespace VMDeck.Views
         }
 
         private void HideWidget(object sender, RoutedEventArgs args) => Hide();
-        private void ExitWidget(object sender, RoutedEventArgs args) => Close();
+        internal void Exit()
+        {
+            exiting = true;
+            Close();
+        }
 
         private void Drag(object sender, MouseButtonEventArgs args)
         {
@@ -166,10 +193,36 @@ namespace VMDeck.Views
             Save();
         }
 
+        private void TogglePin(object sender, RoutedEventArgs args)
+        {
+            settings.Topmost = !settings.Topmost;
+            ApplyPreferences();
+            Save();
+        }
+
+        private void ToggleSettings(object sender, RoutedEventArgs args)
+        {
+            Preferences.Visibility = Preferences.IsVisible ? Visibility.Collapsed : Visibility.Visible;
+            Gear.Background = (Brush)Resources[Preferences.IsVisible ? "FocusFill" : "Panel"];
+        }
+
+        private void ToggleLocation(object sender, RoutedEventArgs args)
+        {
+            settings.ShowLocations = !settings.ShowLocations;
+            ApplyLocations();
+            Save();
+        }
+
+        private void ApplyLocations()
+        {
+            Tiles.Tag = settings.ShowLocations;
+            LocationLabel.Text = settings.ShowLocations ? "Hide Locations" : "Show Locations";
+            LocationSlash.Visibility = settings.ShowLocations ? Visibility.Visible : Visibility.Collapsed;
+        }
+
         private void PreferencesChanged(object sender, RoutedEventArgs args)
         {
             settings.Dark = Dark.IsChecked == true;
-            settings.Topmost = Pin.IsChecked == true;
             ApplyPreferences();
             Save();
         }
@@ -177,16 +230,36 @@ namespace VMDeck.Views
         private void ApplyPreferences()
         {
             Topmost = settings.Topmost;
-            Mode.Content = settings.Compact ? "Expand" : "Compact";
+            Mode.Content = settings.Compact ? "\uE740" : "\uE73F";
+            AutomationProperties.SetName(Mode, settings.Compact ? "Expand view" : "Compact view");
+            Pin.Content = settings.Topmost ? "\uE77A" : "\uE718";
+            AutomationProperties.SetName(Pin, settings.Topmost ? "Turn off always on top" : "Always on top");
+            Width = settings.Compact ? 392 : 732.16;
+            CompactPanel.Visibility = settings.Compact ? Visibility.Visible : Visibility.Collapsed;
             Details.Visibility = settings.Compact ? Visibility.Collapsed : Visibility.Visible;
-            VmrunLabel.Text = settings.VmrunPath ?? "vmrun.exe · Auto";
-            SetColor("Surface", "#F8FAFC", "#18202B");
+            ListScroll.MaxHeight = Math.Max(110, SystemParameters.WorkArea.Height - 290);
+            ApplyLocations();
+            SetColor("Surface", "#F7FAFF", "#0C1526");
             SetColor("Ink", "#172334", "#E9F1FB");
-            SetColor("Panel", "#EAF0F6", "#253242");
-            SetColor("Edge", "#CED8E3", "#45556A");
+            SetColor("Panel", "#FFFFFF", "#142034");
+            SetColor("Edge", "#C5D3E6", "#364761");
             SetColor("Muted", "#526579", "#B5C4D7");
-            SetColor("Accent", "#006C70", "#61DED1");
-            SetColor("Memory", "#6645AF", "#BCABFF");
+            SetColor("Accent", "#00794B", "#43E491");
+            SetColor("Transition", "#E5A900", "#FFCC58");
+            SetColor("Memory", "#006CBF", "#29B9FF");
+            SetColor("Track", "#D9E4F1", "#38485D");
+            SetColor("Logo", "#0066BB", "#269CFF");
+            SetColor("Primary", "#075BC3", "#0966D8");
+            SetColor("PlayTint", "#E8F8EE", "#15352E");
+            SetColor("PlayEdge", "#B3DFC3", "#2C6954");
+            SetColor("Stop", "#BA283B", "#FF808B");
+            SetColor("ShutdownTint", "#FFF2F2", "#352333");
+            SetColor("ShutdownEdge", "#EAB6B9", "#77404D");
+            SetColor("Focus", "#075BC3", "#FFCC58");
+            SetColor("FocusFill", "#D7E8FF", "#39465C");
+            Pin.Background = (Brush)Resources[settings.Topmost ? "FocusFill" : "Panel"];
+            Pin.Foreground = (Brush)Resources[settings.Topmost ? "Logo" : "Ink"];
+            Gear.Background = (Brush)Resources[Preferences.Visibility == Visibility.Visible ? "FocusFill" : "Panel"];
         }
 
         private void SetColor(string key, string light, string dark)
@@ -218,7 +291,9 @@ namespace VMDeck.Views
             {
                 runner = new Vmrun(path);
                 settings.VmrunPath = path;
-                VmrunLabel.Text = path ?? "vmrun.exe · Auto";
+                VmrunLabel.Text = ((Vmrun)runner).Executable;
+                VmrunStatus.SetResourceReference(TextBlock.ForegroundProperty, "Ink");
+                VmrunStatus.Text = "Checking…";
                 foreach (var vm in entries)
                     vm.ResetStatus();
                 Save();
@@ -226,6 +301,8 @@ namespace VMDeck.Views
             }
             catch (Exception ex)
             {
+                VmrunStatus.SetResourceReference(TextBlock.ForegroundProperty, "Stop");
+                VmrunStatus.Text = ex.Message;
                 Notice.Text = ex.Message;
             }
         }
@@ -238,6 +315,11 @@ namespace VMDeck.Views
             sampling = true;
             try
             {
+                var samples = await Task.Run(() => hostMetrics.Read());
+                if (closing.IsCancellationRequested)
+                    return;
+
+                UpdateHost(samples);
                 await Task.WhenAll(entries.Select(vm => vm.SampleAsync(closing.Token)));
             }
             finally
@@ -246,20 +328,50 @@ namespace VMDeck.Views
             }
         }
 
+        private void UpdateHost(MetricPoint[] samples)
+        {
+            var point = samples.Last();
+            var cpu = point.Cpu.HasValue ? $"{point.Cpu:F0}%" : "—";
+            var ram = point.RamText ?? "—";
+            HostCpu.Text = "CPU   " + cpu;
+            HostRam.Text = "RAM   " + ram;
+            CompactCpu.Text = "Host CPU   " + cpu;
+            CompactRam.Text = "Host RAM   " + ram;
+            HostCpuChart.Samples = samples;
+            HostRamBar.Value = point.RamPercent ?? 0;
+        }
+
         private async Task RefreshAsync()
         {
-            if (refreshing || entries.Count == 0)
+            if (refreshing)
                 return;
 
             refreshing = true;
             try
             {
+                var service = await Task.Run(() => Workstation.AuthorizationStatus());
+                if (closing.IsCancellationRequested)
+                    return;
+                ServiceStatus.Text = service;
+                ServiceDot.Tag = service;
                 if (runner == null)
                     runner = new Vmrun(settings.VmrunPath);
-                await VmEntry.RefreshAsync(runner, entries);
+                VmrunLabel.Text = ((Vmrun)runner).Executable;
+                bool available = true;
+                if (entries.Count == 0 && VmrunStatus.Text != "Verified")
+                    await runner.ListAsync();
+                else if (entries.Count != 0)
+                    available = await VmEntry.RefreshAsync(runner, entries);
+                ToolState.Text = (settings.VmrunPath == null ? "Auto" : "Manual") + (available ? " · Ready" : " · Unavailable");
+                VmrunStatus.SetResourceReference(TextBlock.ForegroundProperty, available ? "Ink" : "Stop");
+                VmrunStatus.Text = available ? "Verified" : "Check VMware connection";
             }
             catch (Exception ex)
             {
+                VmrunLabel.Text = settings.VmrunPath ?? "Auto-detect";
+                VmrunStatus.SetResourceReference(TextBlock.ForegroundProperty, "Stop");
+                VmrunStatus.Text = ex.Message;
+                ToolState.Text = "Unavailable";
                 Notice.Text = ex.Message;
             }
             finally
@@ -278,7 +390,12 @@ namespace VMDeck.Views
         {
             try
             {
-                settings.Vms = entries.Select(vm => new SavedVm { Name = vm.Name, Path = vm.Path }).ToList();
+                settings.Vms = entries.Select(vm => new SavedVm
+                {
+                    Name = vm.Name,
+                    Path = vm.Path,
+                    SshAlias = vm.SshAlias
+                }).ToList();
                 settings.Selected = Selected?.Path;
                 settings.Save(file);
                 Notice.Text = null;
@@ -295,13 +412,13 @@ namespace VMDeck.Views
             if (picker.ShowDialog(this) != true)
                 return;
 
-            var name = Interaction.InputBox("VM name", "Add VM", Path.GetFileNameWithoutExtension(picker.FileName));
-            if (string.IsNullOrWhiteSpace(name))
+            var dialog = new VmDialog(this, "Add VM", "VM name", Path.GetFileNameWithoutExtension(picker.FileName));
+            if (dialog.ShowDialog() != true)
                 return;
 
             try
             {
-                var vm = SavedVm.Create(name, picker.FileName);
+                var vm = SavedVm.Create(dialog.VmName, picker.FileName);
                 if (entries.Any(item => string.Equals(item.Path, vm.Path, StringComparison.OrdinalIgnoreCase)))
                 {
                     Notice.Text = "This VM is already saved.";
@@ -311,7 +428,7 @@ namespace VMDeck.Views
                 var entry = new VmEntry(vm);
                 entries.Add(entry);
                 Selector.SelectedItem = entry;
-                await RefreshAsync();
+                await Task.WhenAll(RefreshAsync(), entry.LoadConfigurationAsync(closing.Token));
             }
             catch (Exception ex)
             {
@@ -319,41 +436,88 @@ namespace VMDeck.Views
             }
         }
 
-        private void Rename(object sender, RoutedEventArgs args)
+        private void OpenOptions(object sender, RoutedEventArgs args)
         {
-            var vm = Selected;
-            var name = Interaction.InputBox("VM name", "Rename VM", vm.Name);
-            if (string.IsNullOrWhiteSpace(name))
+            var button = (Button)sender;
+            button.ContextMenu.PlacementTarget = button;
+            button.ContextMenu.IsOpen = true;
+        }
+
+        private void ConfigureGuest(object sender, RoutedEventArgs args)
+        {
+            var vm = (VmEntry)((MenuItem)sender).DataContext;
+            var dialog = new GuestWizard(this, vm, runner);
+            if (dialog.ShowDialog() != true)
                 return;
 
-            vm.Rename(name.Trim());
+            var alias = dialog.Alias;
+            if (entries.Any(other => other != vm && string.Equals(other.SshAlias, alias, StringComparison.OrdinalIgnoreCase)))
+            {
+                Notice.Text = "This SSH alias is already assigned to another VM.";
+                return;
+            }
+
+            vm.SetSshAlias(alias.Length == 0 ? null : alias);
             Save();
+        }
+
+        private void Rename(object sender, RoutedEventArgs args)
+        {
+            var vm = (VmEntry)((Button)sender).DataContext;
+            var dialog = new VmDialog(this, "Rename VM", "VM name", vm.Name, rename: true);
+            if (dialog.ShowDialog() == true)
+            {
+                vm.Rename(dialog.VmName);
+                Save();
+            }
         }
 
         private void Remove(object sender, RoutedEventArgs args)
         {
-            var vm = Selected;
+            var vm = (VmEntry)((MenuItem)sender).DataContext;
             if (vm == null || !vm.CanEdit)
                 return;
 
+            var dialog = new VmDialog(this, "Delete VM entry?", "Remove " + vm.Name +
+                " from VMDeck? This will not delete the VM or its files, or change its power state.", confirmation: "Remove entry");
+            if (dialog.ShowDialog() != true || !vm.CanEdit)
+                return;
+
             loading = true;
+            vm.StopGuest();
             entries.Remove(vm);
-            Selector.SelectedItem = entries.FirstOrDefault();
+            if (Selected == null)
+                Selector.SelectedItem = entries.FirstOrDefault();
             loading = false;
             Save();
         }
 
+        private void OpenWorkstation(object sender, RoutedEventArgs args)
+        {
+            try
+            {
+                Workstation.Open((runner as Vmrun ?? new Vmrun(settings.VmrunPath)).Executable);
+            }
+            catch (Exception ex)
+            {
+                Notice.Text = "Could not open VMware Workstation. " + ex.Message;
+            }
+        }
+
         private async void Start(object sender, RoutedEventArgs args)
         {
-            await PowerAsync(Selected, true);
+            await PowerAsync(((Button)sender).DataContext as VmEntry ?? Selected, true);
         }
 
         private async void Shutdown(object sender, RoutedEventArgs args)
         {
-            var vm = Selected;
-            if (vm != null && MessageBox.Show(this, "Request graceful shutdown of " + vm.Name +
-                "? Save your work first.", "Shutdown", MessageBoxButton.YesNo,
-                MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)
+            var vm = ((Button)sender).DataContext as VmEntry ?? Selected;
+            if (vm == null)
+                return;
+
+            var dialog = new VmDialog(this, "Shut down VM?", "Request a graceful shutdown of " +
+                vm.Name + "? Save your work first.");
+            if (dialog.ShowDialog() == true)
                 await PowerAsync(vm, false);
         }
 
