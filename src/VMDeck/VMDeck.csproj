@@ -13,6 +13,8 @@
   <ItemGroup>
     <Reference Include="System" />
     <Reference Include="System.Core" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="Microsoft.VisualBasic" />
     <Reference Include="System.Xaml" />
     <Reference Include="WindowsBase" />
     <Reference Include="PresentationCore" />
@@ -22,6 +24,8 @@
     <ApplicationDefinition Include="App.xaml" />
     <Compile Include="App.xaml.cs" />
     <Compile Include="Services\Vmrun.cs" />
+    <Compile Include="Services\Settings.cs" />
+    <Compile Include="ViewModels\VmEntry.cs" />
     <Page Include="Views\MainWindow.xaml" />
     <Compile Include="Views\MainWindow.xaml.cs" />
   </ItemGroup>

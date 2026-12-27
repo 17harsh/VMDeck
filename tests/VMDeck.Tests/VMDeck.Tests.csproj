@@ -24,6 +24,7 @@
       <Name>VMDeck</Name>
     </ProjectReference>
     <Compile Include="Program.cs" />
+    <Compile Include="M2Tests.cs" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

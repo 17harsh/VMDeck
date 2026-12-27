@@ -1,11 +1,11 @@
 ﻿# VMDeck — Progress
 
-Current status: M1 command implementation tested. M1 complete. Ubuntu left running after headless start.
+Current status: M2 complete.
 
 ## Milestones
 - [x] M0 — Skeleton
 - [x] M1 — VMware command proof
-- [ ] M2 — Saved list and power controls
+- [x] M2 — Saved list and power controls
 - [ ] M3 — Resource monitoring
 - [ ] M4 — Widget UX
 - [ ] M5 — Verification and packaging
@@ -39,8 +39,16 @@ $running = $client.ListAsync().GetAwaiter().GetResult()
 "Live count: $($running.Count)"
 ```
 
+## M2 — 2026-12-27
+Added VM selection, add/rename/remove, atomic JSON settings in LocalAppData, three-second status polling and confirmed graceful shutdown. Power actions recheck status and prevent overlapping requests for the same VM.
+Debug build and automated tests passed, including settings recovery, duplicate paths, simulated transitions, stale responses and timeouts.
+Read-only window check with temporary settings: Ubuntu showed Running with Shutdown enabled. Both power buttons were disabled with no selection.
+
+## Manual review
+Owner confirmed add, rename, remove, Start and Shutdown worked. Debug and Release builds passed with the VS Code tasks. Selection restoration after reopening, external state changes and a second live VM remain unverified.
+
 ## Next task
-After review, start M2 — saved list and power controls.
+After review, start M3 — resource monitoring.
 ## Update format (keep short)
 - Milestone and date:
 - Changes:

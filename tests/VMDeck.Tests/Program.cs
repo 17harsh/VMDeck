@@ -15,9 +15,11 @@ namespace VMDeck.Tests
             if (args.Length != 0)
                 return SimulateVmrun(args);
 
+            M2Tests.Run();
+            Console.WriteLine("PASS: settings and VM state transitions.");
             CheckVmrun();
             Console.WriteLine("PASS: vmrun parsing, quoting, errors and timeout.");
-            var window = new MainWindow();
+            var window = new MainWindow(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "settings.json"));
             try
             {
                 window.Show();

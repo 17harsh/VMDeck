@@ -12,7 +12,14 @@ using System.Threading.Tasks;
 
 namespace VMDeck.Services
 {
-    public sealed class Vmrun
+    internal interface IVmrun
+    {
+        Task<HashSet<string>> ListAsync();
+        Task<string> StartAsync(string path);
+        Task<string> ShutdownAsync(string path);
+    }
+
+    public sealed class Vmrun : IVmrun
     {
         private readonly string executable;
 
@@ -72,7 +79,7 @@ namespace VMDeck.Services
             return "\"" + Normalize(path) + "\"";
         }
 
-        private static string Normalize(string path)
+        internal static string Normalize(string path)
         {
             if (string.IsNullOrWhiteSpace(path) || path.Length < 4 ||
                 !(path.StartsWith(@"\\", StringComparison.Ordinal) || path.Substring(1, 2) == @":\") ||
