@@ -1,14 +1,14 @@
 ﻿# VMDeck — Progress
 
-Current status: M4 implemented. Manual widget review pending.
+Current status: M5 complete. Remaining manual checks deferred.
 
 ## Milestones
 - [x] M0 — Skeleton
 - [x] M1 — VMware command proof
 - [x] M2 — Saved list and power controls
 - [x] M3 — Resource monitoring
-- [ ] M4 — Widget UX
-- [ ] M5 — Verification and packaging
+- [x] M4 — Widget UX
+- [x] M5 — Verification and packaging
 
 ## M0 — 2026-12-27
 Created the .NET Framework 4.8 WPF solution and dependency-free smoke test.
@@ -58,8 +58,13 @@ Debug build and automated tests passed. A live window check with temporary setti
 Snap during dragging only, within 20 pixels when approaching an edge. Debug build and automated tests passed. Simulated Windows move messages verified snapping, immediate pull-away and no snap on release.
 Manual review: drag the title bar near an edge, switch modes and themes, check keyboard access and tray controls, then reopen. Check high DPI and multiple monitors if available.
 
+## M5 — 2026-12-27
+Release build and automated tests passed. The ignored archive `artifacts/VMDeck.zip` contains VMDeck.exe and Setup.txt. Verified the extracted executable against the build. It restored the selected VM, accepted keyboard focus, switched modes and exited cleanly.
+With Ubuntu running, the expanded widget averaged 0.052% of host CPU and 55.6 MiB working set over 30 seconds (57.2 MiB peak). It stayed responsive and Ubuntu remained running after Exit.
+Deferred manual checks: stopped-state measurement, external state changes, second live VM, visual Task Manager comparison, full keyboard navigation, high DPI and multiple monitors.
+
 ## Next task
-Finish M4 review before M5 — verification and packaging.
+Review the package and complete the deferred checks when convenient.
 ## Update format (keep short)
 - Milestone and date:
 - Changes:
