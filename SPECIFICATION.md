@@ -1,6 +1,6 @@
 ﻿# VMDeck — Project specification
 
-Status: M6 complete. The dashboard and optional Linux guest monitoring are implemented. See PROGRESS.md for verification status and the next release pass.
+Status: VMDeck v1.1 is complete. Maintenance for this version is limited to bug fixes. See PROGRESS.md for verification results and deferred checks.
 
 ## Purpose
 A small Windows floating widget for controlling already-created local VMware virtual machines (VMs), including Ubuntu running without the VMware window. The owner uses a Windows 10 laptop with 8 GB RAM and currently starts Ubuntu with a batch file. VMDeck provides visible status and controls without opening Resource Monitor or the full VMware interface.

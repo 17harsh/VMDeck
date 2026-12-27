@@ -1,6 +1,6 @@
 ﻿# VMDeck — Progress
 
-Current status: M6 complete. Owner confirmed manual testing passed. Awaiting the M6 commit before repeating M5.
+Current status: VMDeck v1.1 complete and ready for the final owner commit. Maintenance is limited to bug fixes.
 
 ## Milestones
 - [x] M0 — Skeleton
@@ -10,7 +10,7 @@ Current status: M6 complete. Owner confirmed manual testing passed. Awaiting the
 - [x] M4 — Widget UX
 - [x] M5 — Verification and packaging (initial release)
 - [x] M6 — Dashboard and optional Linux guest monitoring
-- [ ] Repeat M5 — Release verification, packaging and GitHub README after M6 commit
+- [x] Repeat M5 — v1.1 release verification, packaging and GitHub README
 
 ## M0 — 2026-12-27
 Created the .NET Framework 4.8 WPF solution and dependency-free smoke test.
@@ -25,7 +25,7 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 ```
 
 ## Manual launch
-Run `.\src\VMDeck\bin\Debug\VMDeck.exe`. Expect a small centered window titled VMDeck with VMDeck text. Close it with X.
+Run `.\src\VMDeck\bin\Debug\VMDeck.exe`. Expect the dashboard or the saved compact view. Use Exit in the system tray to close VMDeck.
 
 ## M1 — 2026-12-27
 Added vmrun discovery, configured path support, asynchronous commands and strict list parsing. List timeout is 10 seconds and power command timeout is 30 seconds.
@@ -132,8 +132,20 @@ Disabled preferred 32-bit execution so Windows x64 can find its OpenSSH client. 
 ### M6 completion
 Owner confirmed M6 worked in manual testing. Updated the project overview PDF and standalone UX specification with eight WPF captures using sample data. Verified the four rendered PDF pages and image references.
 
-## Next task
-After the owner commits M6, repeat M5. Add README.md for GitHub, verify Release and refresh the ZIP and setup instructions. The current ZIP contains the earlier release.
+## Repeat M5 — 2026-12-27
+Built Release from M6 commit 7685fb0. Automated tests passed. Added README.md and verified its links. Refreshed the ignored artifacts/VMDeck.zip with VMDeck.exe and Setup.txt. The original archive is preserved as artifacts/VMDeck-initial.zip.
+Verified the extracted executable matches the build. With Ubuntu stopped, the widget restored selection and mode, showed the correct power controls, hid to the tray, reopened and stopped polling on tray Exit.
+Stopped-state idle measurement over 30 seconds: 0.019% host CPU and 72.9 MiB mean working set (73.9 MiB peak). The window stayed responsive. The earlier running-state measurement applies to the original M5 release.
+
+Added dist/VMDeck.zip for Git, tools/Package-VMDeck.ps1, tools/Setup.txt and a VS Code packaging task. Verified creation and replacement after Release tests. The ZIP contains only VMDeck.exe and Setup.txt.
+
+## v1.1 release handoff
+Set the executable file version to 1.1.0.0 and product version to 1.1. Release build, tests, ZIP verification and README link checks passed. Verified the extracted v1.1 dashboard, mode switching, saved selection, tray and polling shutdown. Commit dist/VMDeck.zip with the source and documentation.
+
+The owner completed M6 manual testing. The repeat M5 pass used a stopped VM. A new running-state measurement and independent guest comparison were not performed. Earlier deferred checks remain recorded above.
+
+## Maintenance
+Only bug fixes for v1.1. Verify each fix, rerun the packaging task and update the release notes before owner review.
 ## Update format (keep short)
 - Milestone and date:
 - Changes:

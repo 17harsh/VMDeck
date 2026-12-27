@@ -1,4 +1,4 @@
-﻿# VMDeck UX specification — M6
+﻿# VMDeck UX specification — v1.1
 
 This is the standalone design and interaction reference for the Windows 10/11 WPF widget. All screenshots are rendered from the application with fictional entries and sample readings. Use them for geometry and appearance. Actual values, VM names, paths and configuration come from the local machine. The desktop wallpaper is outside the widget.
 
@@ -147,4 +147,3 @@ Use 60 samples at roughly two-second intervals. The newest point is at the right
 Refresh VM state every three seconds. Sample host and process metrics every two seconds without overlapping polls. Guest monitoring uses one authenticated, read-only SSH session per configured running VM. Retry failures after 15 seconds. Reset history on process restart. Keep preferences and per-VM aliases in local JSON, with no credentials or history. Keep polling while hidden. Tray menu: Open VMDeck and Exit. Double-click opens the widget. Esc on the main window hides it. Exit releases monitoring and tray resources and leaves VM power states alone.
 
 Check both themes and modes, empty and multiple VM lists, all five statuses, focus and dialog defaults, menu targeting, long paths, scrolling, high DPI, tray lifecycle and restored position. Verify a missing log or failed SSH connection never produces guessed readings. Use simulated data for automated power tests. Live integrations are owner checks.
-

@@ -27,6 +27,7 @@
   <ItemGroup>
     <ApplicationDefinition Include="App.xaml" />
     <Compile Include="App.xaml.cs" />
+    <Compile Include="AssemblyInfo.cs" />
     <Compile Include="Services\Vmrun.cs" />
     <Compile Include="Services\Settings.cs" />
     <Compile Include="Services\VmProcess.cs" />
