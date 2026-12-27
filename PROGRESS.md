@@ -1,6 +1,6 @@
 ﻿# VMDeck — Progress
 
-Current status: M3 complete.
+Current status: M4 implemented. Manual widget review pending.
 
 ## Milestones
 - [x] M0 — Skeleton
@@ -52,8 +52,14 @@ Added two-second host CPU, RAM and uptime sampling for running VMs. The current 
 Release build and automated tests passed. Debug executable was locked by the open app. Live Ubuntu comparison with Windows process readings showed matching RAM and uptime within one second. CPU varied slightly across sampling intervals. A second live VM and visual Task Manager comparison remain pending.
 Launch `.\src\VMDeck\bin\Release\VMDeck.exe` and select a running VM. CPU appears after two readings. Compare with the corresponding vmware-vmx process in Task Manager.
 
+## M4 — 2026-12-27
+Added compact and expanded views, CPU and RAM graphs, title bar dragging, edge snapping, tray controls, light and dark themes, always-on-top and vmrun path selection. Preferences and position use the existing JSON settings.
+Debug build and automated tests passed. A live window check with temporary settings verified graph updates, compact mode, saved theme, topmost and position, tray hide/show and exit. Ubuntu stayed running.
+Snap during dragging only, within 20 pixels when approaching an edge. Debug build and automated tests passed. Simulated Windows move messages verified snapping, immediate pull-away and no snap on release.
+Manual review: drag the title bar near an edge, switch modes and themes, check keyboard access and tray controls, then reopen. Check high DPI and multiple monitors if available.
+
 ## Next task
-After review, start M4 — widget UX and graphs.
+Finish M4 review before M5 — verification and packaging.
 ## Update format (keep short)
 - Milestone and date:
 - Changes:

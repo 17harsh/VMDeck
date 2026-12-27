@@ -27,6 +27,12 @@ namespace VMDeck.Services
     {
         public List<SavedVm> Vms { get; set; }
         public string Selected { get; set; }
+        public bool Dark { get; set; }
+        public bool Compact { get; set; }
+        public bool Topmost { get; set; }
+        public int? Left { get; set; }
+        public int? Top { get; set; }
+        public string VmrunPath { get; set; }
 
         internal static Settings Load(string file, out string warning)
         {
@@ -36,6 +42,11 @@ namespace VMDeck.Services
                 var json = File.ReadAllText(file);
                 var settings = new JavaScriptSerializer().Deserialize<Settings>(json);
                 if (settings == null || settings.Vms == null)
+                    throw new InvalidDataException();
+
+                if (settings.Left.HasValue != settings.Top.HasValue ||
+                    (settings.VmrunPath != null && (!Path.IsPathRooted(settings.VmrunPath) ||
+                    !string.Equals(Path.GetFileName(settings.VmrunPath), "vmrun.exe", StringComparison.OrdinalIgnoreCase))))
                     throw new InvalidDataException();
 
                 var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
+using System.Windows;
+using System.Windows.Media;
 using System.Threading;
 using System.Threading.Tasks;
 using VMDeck.Services;
@@ -27,9 +30,44 @@ namespace VMDeck.ViewModels
                     return "Host metrics unavailable";
 
                 var cpu = latest.Cpu.HasValue ? latest.Cpu.Value.ToString("F1") + "%" : "unavailable";
-                return $"Host CPU {cpu}    Host RAM {latest.RamMiB:F0} MiB\n" +
-                    $"Uptime estimate {latest.Uptime.Value:dd\\:hh\\:mm\\:ss} (days:hours:minutes:seconds)";
+                return $"Host CPU {cpu}    Host RAM {latest.RamMiB:F0} MiB";
             }
+        }
+
+        public string Uptime => latest?.Uptime == null ? null :
+            $"Uptime estimate {latest.Uptime.Value:dd\\:hh\\:mm\\:ss} (days:hours:minutes:seconds)";
+
+        private double RamMaximum => Math.Max(1, Math.Ceiling(History.Max(p => p.RamMiB) ?? 0));
+        public string RamScale => $"Host RAM · 0–{RamMaximum:F0} MiB";
+        public Geometry CpuGraph => Graph(p => p.Cpu, 100);
+        public Geometry RamGraph => Graph(p => p.RamMiB, RamMaximum);
+
+        private Geometry Graph(Func<MetricPoint, double?> read, double maximum)
+        {
+            var graph = new StreamGeometry();
+            using (var pencil = graph.Open())
+            {
+                double x = 299 - (History.Count() - 1) * 5;
+                bool connected = false;
+                foreach (var sample in History)
+                {
+                    var value = read(sample);
+                    if (value.HasValue)
+                    {
+                        var point = new Point(x, 39 - 38 * value.Value / maximum);
+                        if (!connected)
+                        {
+                            pencil.BeginFigure(point, false, false);
+                            pencil.LineTo(new Point(x - 0.1, point.Y), true, false);
+                        }
+                        pencil.LineTo(point, true, false);
+                    }
+                    connected = value.HasValue;
+                    x += 5;
+                }
+            }
+            graph.Freeze();
+            return graph;
         }
 
         internal async Task SampleAsync(CancellationToken closing)
@@ -71,6 +109,11 @@ namespace VMDeck.ViewModels
         private void Notify()
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
+        }
+
+        internal void ResetStatus()
+        {
+            Update(null, null);
         }
 
         private void Update(HashSet<string> running, string message)

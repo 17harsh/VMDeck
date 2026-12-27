@@ -15,6 +15,20 @@ namespace VMDeck.Tests
             if (args.Length != 0)
                 return SimulateVmrun(args);
 
+            var area = new System.Drawing.Rectangle(-1000, 0, 1000, 800);
+            var widget = new System.Drawing.Rectangle(-380, 20, 360, 500);
+            var corner = new System.Drawing.Point(-360, 0);
+            var interior = new System.Drawing.Point(-500, 100);
+            if (WidgetPosition.Fit(widget, area, interior) != corner ||
+                WidgetPosition.Fit(widget, area, corner) != widget.Location ||
+                WidgetPosition.Fit(widget, area, null) != widget.Location ||
+                WidgetPosition.Fit(widget, area, new System.Drawing.Point(-500, 0)) != new System.Drawing.Point(-360, 20) ||
+                WidgetPosition.Fit(new System.Drawing.Rectangle(-381, 21, 360, 500), area, interior) !=
+                    new System.Drawing.Point(-381, 21) ||
+                WidgetPosition.Fit(new System.Drawing.Rectangle(800, 900, 360, 500), area, null) !=
+                    new System.Drawing.Point(-360, 300))
+                throw new Exception("Widget position check failed.");
+
             M3Tests.Run();
             Console.WriteLine("PASS: VM process identity and metric history.");
             M2Tests.Run();
