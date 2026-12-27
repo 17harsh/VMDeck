@@ -1,0 +1,33 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{59E4FDD1-3852-474C-A699-2B3B9D403A47}</ProjectGuid>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>VMDeck.Tests</RootNamespace>
+    <AssemblyName>VMDeck.Tests</AssemblyName>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <Configuration Condition="'$(Configuration)' == ''">Debug</Configuration>
+    <OutputPath>bin\$(Configuration)\</OutputPath>
+    <DebugType>pdbonly</DebugType>
+    <Optimize Condition="'$(Configuration)' == 'Release'">true</Optimize>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Xaml" />
+    <Reference Include="WindowsBase" />
+    <Reference Include="PresentationCore" />
+    <Reference Include="PresentationFramework" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\VMDeck\VMDeck.csproj">
+      <Project>{784B8306-4F22-4FDA-92B4-C439BAF3CBA0}</Project>
+      <Name>VMDeck</Name>
+    </ProjectReference>
+    <Compile Include="Program.cs" />
+    <Compile Include="M2Tests.cs" />
+    <Compile Include="M3Tests.cs" />
+    <Compile Include="GuestTests.cs" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

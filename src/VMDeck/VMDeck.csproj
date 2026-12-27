@@ -1,0 +1,52 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{784B8306-4F22-4FDA-92B4-C439BAF3CBA0}</ProjectGuid>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>VMDeck</RootNamespace>
+    <AssemblyName>VMDeck</AssemblyName>
+    <ApplicationIcon>VMDeck.ico</ApplicationIcon>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <Prefer32Bit>false</Prefer32Bit>
+    <Configuration Condition="'$(Configuration)' == ''">Debug</Configuration>
+    <OutputPath>bin\$(Configuration)\</OutputPath>
+    <DebugType>pdbonly</DebugType>
+    <Optimize Condition="'$(Configuration)' == 'Release'">true</Optimize>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.ServiceProcess" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.Xaml" />
+    <Reference Include="WindowsBase" />
+    <Reference Include="PresentationCore" />
+    <Reference Include="PresentationFramework" />
+  </ItemGroup>
+  <ItemGroup>
+    <ApplicationDefinition Include="App.xaml" />
+    <Compile Include="App.xaml.cs" />
+    <Compile Include="AssemblyInfo.cs" />
+    <Compile Include="Services\Vmrun.cs" />
+    <Compile Include="Services\Settings.cs" />
+    <Compile Include="Services\VmProcess.cs" />
+    <Compile Include="Services\MetricHistory.cs" />
+    <Compile Include="Services\HostMetrics.cs" />
+    <Compile Include="Services\GuestMetrics.cs" />
+    <Compile Include="Services\GuestSsh.cs" />
+    <Compile Include="Services\Workstation.cs" />
+    <Compile Include="Views\KeyboardCues.cs" />
+    <Compile Include="Services\VmConfiguration.cs" />
+    <Compile Include="Views\MetricChart.cs" />
+    <Compile Include="ViewModels\VmEntry.cs" />
+    <Page Include="Views\GuestWizard.xaml" />
+    <Compile Include="Views\GuestWizard.xaml.cs" />
+    <Page Include="Views\VmDialog.xaml" />
+    <Compile Include="Views\VmDialog.xaml.cs" />
+    <Page Include="Views\MainWindow.xaml" />
+    <Compile Include="Views\MainWindow.xaml.cs" />
+    <Compile Include="Views\WidgetPosition.cs" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>
