@@ -15,6 +15,8 @@ namespace VMDeck.Tests
             if (args.Length != 0)
                 return SimulateVmrun(args);
 
+            M3Tests.Run();
+            Console.WriteLine("PASS: VM process identity and metric history.");
             M2Tests.Run();
             Console.WriteLine("PASS: settings and VM state transitions.");
             CheckVmrun();

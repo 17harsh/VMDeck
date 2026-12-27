@@ -13,6 +13,38 @@ namespace VMDeck.ViewModels
     {
         private int revision;
         private bool busy;
+        private readonly MetricHistory history = new MetricHistory();
+        private MetricPoint latest;
+
+        internal IEnumerable<MetricPoint> History => history.Points;
+        public string Metrics
+        {
+            get
+            {
+                if (Status != "Running")
+                    return null;
+                if (latest == null || !latest.RamMiB.HasValue)
+                    return "Host metrics unavailable";
+
+                var cpu = latest.Cpu.HasValue ? latest.Cpu.Value.ToString("F1") + "%" : "unavailable";
+                return $"Host CPU {cpu}    Host RAM {latest.RamMiB:F0} MiB\n" +
+                    $"Uptime estimate {latest.Uptime.Value:dd\\:hh\\:mm\\:ss} (days:hours:minutes:seconds)";
+            }
+        }
+
+        internal async Task SampleAsync(CancellationToken closing)
+        {
+            if (busy || Status != "Running" || closing.IsCancellationRequested)
+                return;
+
+            int current = revision;
+            var sample = await Task.Run(() => VmProcess.Read(Path));
+            if (closing.IsCancellationRequested || current != revision || Status != "Running")
+                return;
+
+            latest = history.Add(sample, Environment.ProcessorCount);
+            Notify();
+        }
 
         public string Name { get; private set; }
         public string Path { get; }
@@ -43,7 +75,13 @@ namespace VMDeck.ViewModels
 
         private void Update(HashSet<string> running, string message)
         {
+            var previous = Status;
             Status = running == null ? "Unknown" : running.Contains(Path) ? "Running" : "Stopped";
+            if (previous == "Running" && Status != "Running")
+            {
+                revision++;
+                latest = history.Add(null, Environment.ProcessorCount);
+            }
             Message = message;
             Notify();
         }
@@ -91,6 +129,8 @@ namespace VMDeck.ViewModels
                 return;
 
             busy = true;
+            if (Status == "Running")
+                latest = history.Add(null, Environment.ProcessorCount);
             revision++;
             Status = start ? "Starting" : "Shutting down";
             Message = null;

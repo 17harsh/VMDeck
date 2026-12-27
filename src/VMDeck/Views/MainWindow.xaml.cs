@@ -20,6 +20,8 @@ namespace VMDeck.Views
         private readonly ObservableCollection<VmEntry> entries = new ObservableCollection<VmEntry>();
         private readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
         private readonly CancellationTokenSource closing = new CancellationTokenSource();
+        private readonly DispatcherTimer metricsTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        private bool sampling;
         private IVmrun runner;
         private bool refreshing;
         private bool loading = true;
@@ -51,13 +53,32 @@ namespace VMDeck.Views
             loading = false;
             timer.Tick += async (s, e) => await RefreshAsync();
             timer.Start();
+            metricsTimer.Tick += async (s, e) => await SampleAsync();
+            metricsTimer.Start();
             await RefreshAsync();
         }
 
         private void OnClosed(object sender, EventArgs args)
         {
             timer.Stop();
+            metricsTimer.Stop();
             closing.Cancel();
+        }
+
+        private async Task SampleAsync()
+        {
+            if (sampling)
+                return;
+
+            sampling = true;
+            try
+            {
+                await Task.WhenAll(entries.Select(vm => vm.SampleAsync(closing.Token)));
+            }
+            finally
+            {
+                sampling = false;
+            }
         }
 
         private async Task RefreshAsync()

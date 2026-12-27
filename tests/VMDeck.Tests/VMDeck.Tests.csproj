@@ -25,6 +25,7 @@
     </ProjectReference>
     <Compile Include="Program.cs" />
     <Compile Include="M2Tests.cs" />
+    <Compile Include="M3Tests.cs" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

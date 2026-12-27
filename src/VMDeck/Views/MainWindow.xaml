@@ -20,6 +20,7 @@
         <StackPanel DataContext="{Binding SelectedItem, ElementName=Selector}">
             <TextBlock Text="{Binding Path}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" />
             <TextBlock Text="{Binding Status}" FontSize="19" Margin="0,6" />
+            <TextBlock Text="{Binding Metrics}" TextWrapping="Wrap" Margin="0,0,0,8" />
             <StackPanel Orientation="Horizontal">
                 <Button Content="Start" Click="Start" IsEnabled="{Binding CanStart, FallbackValue=False}" />
                 <Button Content="Shutdown" Click="Shutdown" IsEnabled="{Binding CanShutdown, FallbackValue=False}" />

@@ -1,12 +1,12 @@
 ﻿# VMDeck — Progress
 
-Current status: M2 complete.
+Current status: M3 complete.
 
 ## Milestones
 - [x] M0 — Skeleton
 - [x] M1 — VMware command proof
 - [x] M2 — Saved list and power controls
-- [ ] M3 — Resource monitoring
+- [x] M3 — Resource monitoring
 - [ ] M4 — Widget UX
 - [ ] M5 — Verification and packaging
 
@@ -47,8 +47,13 @@ Read-only window check with temporary settings: Ubuntu showed Running with Shutd
 ## Manual review
 Owner confirmed add, rename, remove, Start and Shutdown worked. Debug and Release builds passed with the VS Code tasks. Selection restoration after reopening, external state changes and a second live VM remain unverified.
 
+## M3 — 2026-12-27
+Added two-second host CPU, RAM and uptime sampling for running VMs. The current log must match the VM path, process ID, image and start time. Missing samples create gaps. Each VM keeps 60 readings and resets history on process restart.
+Release build and automated tests passed. Debug executable was locked by the open app. Live Ubuntu comparison with Windows process readings showed matching RAM and uptime within one second. CPU varied slightly across sampling intervals. A second live VM and visual Task Manager comparison remain pending.
+Launch `.\src\VMDeck\bin\Release\VMDeck.exe` and select a running VM. CPU appears after two readings. Compare with the corresponding vmware-vmx process in Task Manager.
+
 ## Next task
-After review, start M3 — resource monitoring.
+After review, start M4 — widget UX and graphs.
 ## Update format (keep short)
 - Milestone and date:
 - Changes:
