@@ -21,6 +21,7 @@
   <ItemGroup>
     <ApplicationDefinition Include="App.xaml" />
     <Compile Include="App.xaml.cs" />
+    <Compile Include="Services\Vmrun.cs" />
     <Page Include="Views\MainWindow.xaml" />
     <Compile Include="Views\MainWindow.xaml.cs" />
   </ItemGroup>

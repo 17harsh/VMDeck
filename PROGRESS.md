@@ -1,10 +1,10 @@
 ﻿# VMDeck — Progress
 
-Current status: M0 built and smoke-tested. Manual launch review pending.
+Current status: M1 command implementation tested. M1 complete. Ubuntu left running after headless start.
 
 ## Milestones
 - [x] M0 — Skeleton
-- [ ] M1 — VMware command proof
+- [x] M1 — VMware command proof
 - [ ] M2 — Saved list and power controls
 - [ ] M3 — Resource monitoring
 - [ ] M4 — Widget UX
@@ -25,8 +25,22 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 ## Manual launch
 Run `.\src\VMDeck\bin\Debug\VMDeck.exe`. Expect a small centered window titled VMDeck with VMDeck text. Close it with X.
 
+## M1 — 2026-12-27
+Added vmrun discovery, configured path support, asynchronous commands and strict list parsing. List timeout is 10 seconds and power command timeout is 30 seconds.
+Debug build, window smoke test and simulated quoting, list, error and timeout tests passed.
+Workstation 25.0.1 (vmrun 1.17.0.25219725) help confirmed nogui and soft options. Both list and -T ws list returned zero running VMs. VMDeck also returned zero.
+With Ubuntu running, VMDeck returned one VM. The current vmware.log header PID matched the live vmware-vmx process and the Config file entry matched the listed path. The header timestamp followed process start by 0.66 seconds. This supports mapping on this installation. M3 must validate each match. An invalid target still returned a successful list, so failed listings were tested with simulations only. With permission, VMDeck requested soft shutdown and confirmed Ubuntu disappeared from the running list. Headless start succeeded and the same VM reappeared in the list.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+[Reflection.Assembly]::LoadFrom((Resolve-Path .\src\VMDeck\bin\Debug\VMDeck.exe).Path) | Out-Null
+$client = [VMDeck.Services.Vmrun]::new($null)
+$running = $client.ListAsync().GetAwaiter().GetResult()
+"Live count: $($running.Count)"
+```
+
 ## Next task
-After review, start M1. Verify installed VMware version, vmrun syntax and log/PID format.
+After review, start M2 — saved list and power controls.
 ## Update format (keep short)
 - Milestone and date:
 - Changes:
