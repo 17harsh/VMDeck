@@ -26,6 +26,8 @@
   </ItemGroup>
   <ItemGroup>
     <ApplicationDefinition Include="App.xaml" />
+    <Page Include="Views\HelpContent.xaml" />
+    <Compile Include="Views\HelpContent.xaml.cs" />
     <Compile Include="App.xaml.cs" />
     <Compile Include="AssemblyInfo.cs" />
     <Compile Include="Services\Vmrun.cs" />

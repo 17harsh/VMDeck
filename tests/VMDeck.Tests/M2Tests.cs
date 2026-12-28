@@ -15,6 +15,7 @@ namespace VMDeck.Tests
         internal TaskCompletionSource<string> Starting;
         internal int Starts;
         internal bool IgnoreStop;
+        internal Exception StartError;
 
         public Task<HashSet<string>> ListAsync()
         {
@@ -27,6 +28,8 @@ namespace VMDeck.Tests
         {
             Starts++;
             Running.Add(path);
+            if (StartError != null)
+                return Task.FromException<string>(StartError);
             return Starting.Task;
         }
 
@@ -78,6 +81,7 @@ namespace VMDeck.Tests
                 File.WriteAllText(file, "{bad");
                 Check(Settings.Load(file, out warning).Vms.Count == 0 && warning != null);
                 CheckPower(vm).GetAwaiter().GetResult();
+                CheckMessages(vm).GetAwaiter().GetResult();
             }
             finally
             {
@@ -127,6 +131,44 @@ namespace VMDeck.Tests
             runner.Running.Clear();
             await VmEntry.RefreshAsync(runner, entries);
             Check(first.CanStart && first.Message == null);
+        }
+
+        private static async Task CheckMessages(SavedVm saved)
+        {
+            var now = new DateTime(2026, 12, 28, 0, 0, 0, DateTimeKind.Utc);
+            var vm = new VmEntry(saved, utcNow: () => now);
+            var runner = new FakeVmrun { IgnoreStop = true };
+            runner.Running.Add(saved.Path);
+            await VmEntry.RefreshAsync(runner, new[] { vm });
+            await Power(vm, runner, false);
+            Check(vm.Message.Contains("Timed out"));
+            now = now.AddSeconds(4);
+            await VmEntry.RefreshAsync(runner, new[] { vm });
+            Check(vm.Message.Contains("Timed out"));
+            now = now.AddSeconds(4);
+            await VmEntry.RefreshAsync(runner, new[] { vm });
+            Check(vm.IsRunning && vm.Message == null);
+
+            await Power(vm, runner, false);
+            Check(vm.Message != null);
+            runner.Running.Clear();
+            await VmEntry.RefreshAsync(runner, new[] { vm });
+            Check(vm.Status == "Stopped" && vm.Message == null);
+
+            runner.NextList = Task.FromException<HashSet<string>>(new IOException("Connection lost"));
+            await VmEntry.RefreshAsync(runner, new[] { vm });
+            Check(vm.Status == "Unknown" && vm.Message.Contains("Connection lost"));
+            now = now.AddMinutes(1);
+            runner.NextList = Task.FromException<HashSet<string>>(new IOException("Still unavailable"));
+            await VmEntry.RefreshAsync(runner, new[] { vm });
+            Check(vm.Status == "Unknown" && vm.Message.Contains("Still unavailable"));
+            await VmEntry.RefreshAsync(runner, new[] { vm });
+            Check(vm.Status == "Stopped" && vm.Message == null);
+
+            // A command can report an error after the VM has already reached its target state.
+            runner.StartError = new TimeoutException("Command timed out after starting");
+            await Power(vm, runner, true);
+            Check(vm.IsRunning && vm.Message == null);
         }
 
         private static Task Power(VmEntry vm, FakeVmrun runner, bool start)

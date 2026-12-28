@@ -1,0 +1,78 @@
+<UserControl x:Class="VMDeck.Views.HelpContent"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Foreground="{DynamicResource Ink}">
+    <UserControl.Resources>
+        <Style x:Key="HelpCard" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource Panel}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Edge}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="5.5" />
+            <Setter Property="Padding" Value="14" />
+            <Setter Property="Margin" Value="0,0,6,12" />
+        </Style>
+        <Style TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="LineHeight" Value="20" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+        </Style>
+        <Style x:Key="SectionTitle" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="Margin" Value="0,0,0,12" />
+        </Style>
+    </UserControl.Resources>
+    <StackPanel>
+        <TextBlock x:Name="VersionInfo" FontWeight="SemiBold" Foreground="{DynamicResource Logo}"
+                   Margin="0,0,0,6" />
+        <TextBlock Text="A quick guide to your VM widget" FontSize="14" Foreground="{DynamicResource Muted}"
+                   Margin="0,0,0,16" />
+        <Border Style="{StaticResource HelpCard}">
+            <StackPanel>
+                <TextBlock x:Name="QuickStartHeading" Text="Quick start" Style="{StaticResource SectionTitle}" />
+                <TextBlock><Bold>1. Add your VM</Bold><LineBreak />In expanded view, choose Add VM and select an existing .vmx file.</TextBlock>
+                <TextBlock><Bold>2. Start it</Bold><LineBreak />Start runs the VM in the background, without opening VMware.</TextBlock>
+                <TextBlock Margin="0"><Bold>3. Shut down safely</Bold><LineBreak />Save your work first, then choose Shutdown and confirm. VMDeck never forces a VM off.</TextBlock>
+            </StackPanel>
+        </Border>
+        <Border Style="{StaticResource HelpCard}">
+            <StackPanel>
+                <TextBlock Text="Everyday controls" Style="{StaticResource SectionTitle}" />
+                <TextBlock><Bold>Move and pin</Bold> — Drag the title bar. Use the pin to keep the widget on top.</TextBlock>
+                <TextBlock><Bold>Switch views</Bold> — The arrows beside the gear switch between compact and expanded views.</TextBlock>
+                <TextBlock><Bold>Settings</Bold> — The gear opens theme and VMware connection settings.</TextBlock>
+                <TextBlock><Bold>Hide or exit</Bold> — Minimize or Esc hides the widget. Reopen it from the tray or launch VMDeck again. Right-click the tray icon to Exit; your VMs keep running.</TextBlock>
+                <TextBlock Margin="0"><Bold>Manage entries</Bold> — The pencil renames a VM. The three-dot menu offers SSH monitoring and Delete VM. Deleting an entry leaves the VM and its files alone.</TextBlock>
+            </StackPanel>
+        </Border>
+        <Border Style="{StaticResource HelpCard}">
+            <StackPanel>
+                <TextBlock Text="Understand the readings" Style="{StaticResource SectionTitle}" />
+                <TextBlock><Bold>Host</Bold> — CPU and memory used across your Windows PC.</TextBlock>
+                <TextBlock><Bold>VM</Bold> — Resources used by the VMware process on Windows. VM RAM is compared with the VM's configured memory.</TextBlock>
+                <TextBlock><Bold>Guest</Bold> — CPU and memory measured inside Linux through optional SSH monitoring.</TextBlock>
+                <TextBlock Margin="0" Foreground="{DynamicResource Muted}">CPU needs two samples. Unavailable means no reliable reading. Uptime estimates the age of the VMware process. Stopped means the VM is absent from VMware's running list; it may also be suspended.</TextBlock>
+            </StackPanel>
+        </Border>
+        <Border Style="{StaticResource HelpCard}">
+            <StackPanel>
+                <TextBlock Text="Set up guest readings" Style="{StaticResource SectionTitle}" />
+                <TextBlock><Bold>1.</Bold> Start your Linux VM and confirm that its SSH profile works in Windows Terminal.</TextBlock>
+                <TextBlock><Bold>2.</Bold> Open the VM's three-dot menu, choose SSH monitoring, enter the profile name and test the connection.</TextBlock>
+                <TextBlock><Bold>3.</Bold> If the key is rejected, follow the wizard's Install public key instructions. Enter any password only in the terminal. Save after the test succeeds.</TextBlock>
+                <TextBlock Margin="0" Foreground="{DynamicResource Muted}">Windows OpenSSH, a trusted host key and key-based sign-in are required. VMDeck stores the SSH alias, never passwords or private keys. Turn off in the wizard disables guest monitoring.</TextBlock>
+            </StackPanel>
+        </Border>
+        <Border Style="{StaticResource HelpCard}">
+            <StackPanel>
+                <TextBlock Text="When something needs attention" Style="{StaticResource SectionTitle}" />
+                <TextBlock Foreground="{DynamicResource Muted}">Temporary notices disappear after about eight seconds. Connection warnings clear when the connection recovers. Correcting a name clears its validation message.</TextBlock>
+                <TextBlock><Bold>Guest connection unavailable</Bold><LineBreak />SSH may still be starting after boot. VMDeck retries every 15 seconds; Retry reconnects immediately. If it keeps failing, check the SSH alias, key and trusted host.</TextBlock>
+                <TextBlock><Bold>VMware unavailable</Bold><LineBreak />Open the gear and try Auto-detect, or Browse to vmrun.exe in your VMware Workstation folder.</TextBlock>
+                <TextBlock Margin="0"><Bold>Shutdown is taking too long</Bold><LineBreak />The guest may need VMware Tools or attention inside the VM. Check the guest before trying again.</TextBlock>
+            </StackPanel>
+        </Border>
+        <TextBlock Text="Windows 10/11 x64 · .NET Framework 4.8 · VMware Workstation"
+                   FontSize="11" Foreground="{DynamicResource Muted}" Margin="0,0,6,0" />
+    </StackPanel>
+</UserControl>

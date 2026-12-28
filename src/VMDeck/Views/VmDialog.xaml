@@ -5,7 +5,7 @@
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         Foreground="{DynamicResource Ink}" FontFamily="Segoe UI" FontSize="13"
         Width="340" SizeToContent="Height">
-    <Border CornerRadius="14" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Edge}"
+    <Border CornerRadius="7" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Edge}"
             BorderThickness="1" Padding="18">
         <StackPanel>
             <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}"

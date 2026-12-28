@@ -5,6 +5,7 @@ namespace VMDeck.Views
 {
     public partial class VmDialog : Window
     {
+        private bool invalidName;
         internal VmDialog(Window owner, string title, string prompt, string name = null, bool rename = false, string confirmation = "Shutdown")
         {
             InitializeComponent();
@@ -15,6 +16,15 @@ namespace VMDeck.Views
             Resources.MergedDictionaries.Add(owner.Resources);
             Title = title;
             Prompt.Text = prompt;
+            Input.TextChanged += (s, e) =>
+            {
+                if (invalidName && VmName.Length > 0)
+                {
+                    invalidName = false;
+                    Prompt.Text = prompt;
+                    Prompt.ClearValue(System.Windows.Controls.TextBlock.ForegroundProperty);
+                }
+            };
             if (name == null)
             {
                 Input.Visibility = Visibility.Collapsed;
@@ -61,6 +71,7 @@ namespace VMDeck.Views
         {
             if (Input.IsVisible && VmName.Length == 0)
             {
+                invalidName = true;
                 Prompt.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "Stop");
                 Prompt.Text = "Enter a VM name.";
                 Input.Focus();
