@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en" data-product-version="1.1.1" data-file-version="1.1.1.0">
+<head>
+<meta charset="utf-8">
+<title>VMDeck 1.1.1 — A simple guide</title>
+<style>
+@page { size: A4; margin: 16mm 17mm; }
+* { box-sizing: border-box; }
+body { margin: 0; color: #172334; font: 10.5pt/1.45 "Segoe UI", Arial, sans-serif; }
+.page { height: 264mm; position: relative; padding-bottom: 13mm; break-after: page; }
+.page:last-child { break-after: auto; }
+.eyebrow { color: #075bc3; font-size: 10pt; font-weight: 600; margin: 0 0 8px; }
+h1 { font-size: 31pt; line-height: 1.1; margin: 0 0 12px; letter-spacing: -.6px; }
+h2 { font-size: 24pt; line-height: 1.2; margin: 0 0 12px; }
+h3 { font-size: 13pt; margin: 0 0 7px; }
+p { margin: 0 0 11px; }
+.intro { font-size: 12pt; color: #526579; max-width: 610px; }
+.muted, figcaption { color: #526579; }
+.small { font-size: 9pt; }
+figure { margin: 16px 0; }
+img { display: block; max-width: 100%; height: auto; }
+figcaption { font-size: 9pt; margin-top: 6px; }
+.card { border: 1px solid #c5d3e6; border-radius: 7px; padding: 14px 16px; margin: 14px 0; background: #f7faff; }
+.columns { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.three > div { border-top: 3px solid #269cff; padding-top: 9px; }
+ol, ul { margin: 0; padding-left: 22px; }
+li { margin: 0 0 9px; padding-left: 3px; }
+strong { font-weight: 650; }
+.label { display: block; font-size: 11pt; margin-bottom: 4px; }
+.rule { border-top: 1px solid #c5d3e6; padding-top: 14px; margin-top: 17px; }
+.footer { position: absolute; bottom: 0; left: 0; right: 0; border-top: 1px solid #c5d3e6; padding-top: 8px; display: flex; justify-content: space-between; font-size: 8.5pt; color: #526579; }
+.center { margin-left: auto; margin-right: auto; }
+.badge { display: inline-block; color: #075bc3; background: #eaf3ff; border-radius: 4px; padding: 4px 9px; font-size: 9pt; margin-bottom: 15px; }
+@media screen { body { background: #e9eef5; padding: 24px; } .page { background: white; padding: 24px 28px 50px; margin: 0 auto 24px; width: 760px; height: auto; min-height: 1010px; } .footer { left: 28px; right: 28px; bottom: 20px; } }
+@media print { body { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+</style>
+</head>
+<body>
+<section class="page">
+  <p class="eyebrow">VMDeck · A simple guide</p>
+  <h1>Your VMs, at a glance.</h1>
+  <p class="intro">Start existing VMware virtual machines in the background, shut them down safely, and see what your PC and VMs are using.</p>
+  <span class="badge">Version 1.1.1 · EXE build 1.1.1.0 · 28 December 2026</span>
+  <figure>
+    <img src="ux/expanded-light.png" alt="VMDeck dashboard with one running VM and one stopped VM">
+    <figcaption>Expanded view. Names and readings in this guide are examples.</figcaption>
+  </figure>
+  <div class="three">
+    <div><strong class="label">1. Open VMDeck</strong>Extract the release ZIP, then run VMDeck.exe.</div>
+    <div><strong class="label">2. Add a VM</strong>Choose <strong>Add VM</strong>, select its existing .vmx file and give it a name.</div>
+    <div><strong class="label">3. Start it</strong>Choose <strong>Start</strong>. The VM runs without opening the VMware window.</div>
+  </div>
+  <div class="card small"><strong>You need:</strong> Windows 10 or 11 x64, .NET Framework 4.8 and VMware Workstation with vmrun.exe. Optional Linux readings also need Windows OpenSSH.</div>
+  <footer class="footer"><span>VMDeck 1.1.1 · Getting started</span><span>1 / 4</span></footer>
+</section>
+
+<section class="page">
+  <p class="eyebrow">Make it fit your desktop</p>
+  <h2>Everyday controls</h2>
+  <figure>
+    <img class="center" style="width:392px" src="ux/compact-light.png" alt="Compact widget with Windows and Linux guest readings">
+    <figcaption style="text-align:center">Compact view keeps the essentials close by.</figcaption>
+  </figure>
+  <div class="columns">
+    <div>
+      <p><strong>Move and pin.</strong> Drag the title bar to move the widget. The pin keeps it on top of other windows.</p>
+      <p><strong>Switch views.</strong> The arrows beside the gear switch between a compact selector and the full dashboard.</p>
+      <p><strong>Hide and reopen.</strong> Minimize or Esc hides the widget. Open it from the tray, or launch the EXE again. VMDeck brings back the same window.</p>
+      <p><strong>Exit.</strong> Right-click the tray icon and choose Exit. Your VMs keep running.</p>
+      <p class="small muted">Temporary notices disappear after about eight seconds. Connection warnings clear when the connection recovers.</p>
+    </div>
+    <div>
+      <h3>Settings, in its own panel</h3>
+      <img src="ux/settings.png" alt="Separate Settings panel with theme choices, VMware tool selection and one Close button">
+      <p class="small muted" style="margin-top:8px">The gear opens Settings. Choose a theme, or use Auto-detect / Browse if VMware is unavailable. Drag the heading to move it. Close or Esc dismisses it.</p>
+    </div>
+  </div>
+  <div class="rule">
+    <h3>What the numbers mean</h3>
+    <div class="three">
+      <div><strong class="label">Host</strong>CPU and RAM used across your Windows PC.</div>
+      <div><strong class="label">VM</strong>Resources used by the VMware process on Windows. These are not measurements from inside Linux.</div>
+      <div><strong class="label">Guest</strong>CPU and RAM measured inside Linux through optional SSH monitoring.</div>
+    </div>
+    <p class="small muted" style="margin-top:13px">CPU needs two samples. Unavailable means there is no reliable reading yet. Uptime estimates how long the VMware process has been running.</p>
+  </div>
+  <div class="card"><strong>Before shutdown:</strong> save your work, choose Shutdown and confirm. VMDeck requests a normal shutdown; it never forces a VM off. VMware Tools may be needed inside the guest.</div>
+  <footer class="footer"><span>VMDeck 1.1.1 · Controls and readings</span><span>2 / 4</span></footer>
+</section>
+
+<section class="page">
+  <p class="eyebrow">Optional Linux monitoring</p>
+  <h2>See inside your guest</h2>
+  <p class="intro">Guest readings are optional. Your VM status and Windows readings work independently of SSH.</p>
+  <div class="card">
+    <h3>Set up once for each VM</h3>
+    <ol>
+      <li>Start the Linux VM and check that its SSH profile works in Windows Terminal.</li>
+      <li>Open the VM’s three-dot menu and choose <strong>SSH monitoring</strong>. Enter the profile name and test the connection.</li>
+      <li>If the key is rejected, follow <strong>Install public key</strong> in the wizard. Enter any password only in the terminal. Save after the test succeeds.</li>
+    </ol>
+    <p class="small muted" style="margin:6px 0 0">Monitoring needs Windows OpenSSH, a trusted host key and key-based sign-in. Turn off in the wizard disables guest monitoring.</p>
+  </div>
+  <div class="columns" style="grid-template-columns: 1fr 1.05fr; margin-top:20px">
+    <div>
+      <h3>After a VM starts</h3>
+      <p>Linux may be running before SSH is ready. Guest readings can be unavailable for a short time.</p>
+      <p>VMDeck retries every <strong>15 seconds</strong>. Use <strong>Retry</strong> beside the message to reconnect now. You do not need to reopen the wizard.</p>
+      <p class="small muted">The guest warning clears when readings arrive. A guest connection problem does not mean that the VM is stopped.</p>
+    </div>
+    <figure style="margin:0">
+      <img src="ux/guest-retry.png" alt="Guest connection message with a Retry button on its right">
+      <figcaption>The retry action is available in both views.</figcaption>
+    </figure>
+  </div>
+  <div class="rule">
+    <h3>If something needs attention</h3>
+    <p><strong>Guest readings stay unavailable:</strong> check the SSH profile name, key and trusted host. Confirm that you can connect in Windows Terminal.</p>
+    <p><strong>VM status is Unknown:</strong> VMDeck could not check VMware. Open Settings and check the control tool. Unknown is not the same as Stopped.</p>
+    <p><strong>Shutdown takes too long:</strong> check the guest and VMware Tools. Save work before trying again. There is no forced-shutdown fallback.</p>
+  </div>
+  <footer class="footer"><span>VMDeck 1.1.1 · Guest readings and troubleshooting</span><span>3 / 4</span></footer>
+</section>
+
+<section class="page">
+  <p class="eyebrow">Keep the widget familiar</p>
+  <h2>Help, updates and your data</h2>
+  <div class="columns" style="grid-template-columns: 1.05fr 1fr; margin-top:18px">
+    <figure style="margin:0">
+      <img src="ux/help.png" alt="Offline Help panel with version information, clear sections and a bottom Close button">
+      <figcaption>Help uses the same panel style as Settings.</figcaption>
+    </figure>
+    <div>
+      <h3>Help is always nearby</h3>
+      <p>Click the small information icon beside <strong>VMDeck</strong>. The guide works offline and shows your version and build near the top.</p>
+      <p>Drag its heading to move the panel. Use the bottom <strong>Close</strong> button or Esc to dismiss it.</p>
+      <h3 style="margin-top:20px">Updating the app</h3>
+      <ol>
+        <li>Exit VMDeck from the system tray, including any older copies.</li>
+        <li>Extract the new ZIP and run its VMDeck.exe.</li>
+        <li>If you use a pinned shortcut, make sure it points to the updated copy.</li>
+        <li>Open Help to check the version. This release is <strong>1.1.1</strong>, build <strong>1.1.1.0</strong>.</li>
+      </ol>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Your VMs stay yours</h3>
+    <p>The pencil changes only the saved display name. Delete VM removes the entry from VMDeck; it does not delete files or change the VM’s power state.</p>
+    <p style="margin:0">Settings are saved on this PC in <strong>%LOCALAPPDATA%\VMDeck\settings.json</strong>. They contain VM paths, preferences and SSH aliases. VMDeck does not save passwords or private keys.</p>
+  </div>
+  <h3>What changed in 1.1.1</h3>
+  <p>Reopening the app restores the existing widget. Guest errors have a clear Retry action. Help and Settings open in matching panels with a single Close button. Corner rounding is lighter, and compact Guest RAM now matches Guest CPU.</p>
+  <p class="small muted">Need a reminder later? Open the information icon for everyday guidance, available even without an internet connection.</p>
+  <footer class="footer"><span>VMDeck 1.1.1 · Offline help and updates</span><span>4 / 4</span></footer>
+</section>
+</body>
+</html>

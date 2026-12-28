@@ -1,6 +1,6 @@
 ﻿# VMDeck — Progress
 
-Current status: VMDeck v1.1 complete and ready for the final owner commit. Maintenance is limited to bug fixes.
+Current status: VMDeck v1.1.1 (EXE 1.1.1.0) is prepared for owner review and manual commit.
 
 ## Milestones
 - [x] M0 — Skeleton
@@ -145,7 +145,28 @@ Set the executable file version to 1.1.0.0 and product version to 1.1. Release b
 The owner completed M6 manual testing. The repeat M5 pass used a stopped VM. A new running-state measurement and independent guest comparison were not performed. Earlier deferred checks remain recorded above.
 
 ## Maintenance
-Only bug fixes for v1.1. Verify each fix, rerun the packaging task and update the release notes before owner review.
+The v1.1.x line is in maintenance. Verify fixes and owner-approved UX corrections, rerun packaging and synchronize release documentation before owner review.
+
+### v1.1.1 release handoff — 2026-12-28
+- Product version 1.1.1; assembly/EXE file version 1.1.1.0. Help reads both from assembly metadata.
+- Further launches signal the existing instance for the same Windows user/session and restore the hidden/minimized widget. Three isolated duplicate launches exited successfully and signaled activation.
+- Guest errors now show a short amber warning, automatic-retry guidance and a right-aligned Retry action in both modes. Retry reconnects immediately and ignores late results from canceled sessions. Existing 15-second automatic retry remains. Compact Guest RAM now matches Guest CPU's semibold text.
+- Help and Settings use the same borderless rounded frame, draggable heading, bottom Close button and Esc behavior. Settings no longer expands the widget. The title's info icon has pencil-style hover emphasis and opens structured offline help. Custom control/panel corner radii were reduced by 50%; logos retain their design.
+- Synchronized README, specification, implementation plan, UX reference and Setup.txt. Refreshed dashboard, compact, guest retry, Help and Settings captures with sample data. Updated the PDF to v1.1.1; only the older SSH/shutdown reference captures remain labeled historical.
+- Release build, all automated tests, documentation local-link checks and ZIP verification passed. Tests cover session cancellation/recovery, stopped-VM cleanup, hidden/minimized restoration, structured Help, custom panel frames, settings theme updates, Close and reopening. Rendered and inspected Help/Settings and confirmed displayed versions. Refreshed dist/VMDeck.zip with only VMDeck.exe and Setup.txt; confirmed the archived EXE hash and setup version match the release.
+- Remaining manual checks: pinned-taskbar foreground activation and SSH recovery during a real VM boot. Earlier deferred integration, DPI and multi-monitor checks remain. No real VM power operations were run during this maintenance pass.
+- Ready for owner review and manual staging/commit; no Git staging, commit or push performed.
+
+### Human-readable PDF refresh — 2026-12-28
+- Replaced the overview with a four-page v1.1.1 guide using plain language, short sections and current sample screenshots: getting started, controls/readings, optional guest SSH/troubleshooting, and help/updates/privacy.
+- Added editable HTML source and tools/Export-Overview.ps1. Export checks the HTML version against the Release EXE. README and UX references now link to the current PDF and captures.
+- Exported the PDF, confirmed four pages with the Windows PDF reader and rendered every page for visual inspection. No clipping or blank pages observed. No app code or ZIP contents changed during this documentation update.
+
+### Notice lifetime and recovery — 2026-12-28
+- Temporary footer notices now expire after eight seconds (one-second checks); new actions clear old action validation. Save/VMware recovery clears only its own notice. Repeated identical background failures do not revive expired banners; connection status still shows active failures.
+- VM command messages clear on the next healthy refresh after expiry or when the requested state is confirmed. Successful status checks replace old query errors. Removed the redundant already-in-state notice. Name-validation errors clear when corrected; guest warnings continue to clear on readings, disable or VM stop.
+- Added regression tests for expiry boundaries, hidden notice layout, unrelated/newer notices, repeated polling, recovery/new failures, name correction, delayed state success and command-error reconciliation. Release build, tests and ZIP verification passed. Updated Help, README, setup/spec/UX notes and the PDF; confirmed four PDF pages and inspected the changed page. No real VM power operations were run. Version remains 1.1.1 for the pending owner commit.
+
 ## Update format (keep short)
 - Milestone and date:
 - Changes:

@@ -1,6 +1,6 @@
 ﻿# VMDeck — Project specification
 
-Status: VMDeck v1.1 is complete. Maintenance for this version is limited to bug fixes. See PROGRESS.md for verification results and deferred checks.
+Status: VMDeck v1.1.1 is the current maintenance release (EXE 1.1.1.0). See PROGRESS.md for verification results and deferred checks.
 
 ## Purpose
 A small Windows floating widget for controlling already-created local VMware virtual machines (VMs), including Ubuntu running without the VMware window. The owner uses a Windows 10 laptop with 8 GB RAM and currently starts Ubuntu with a batch file. VMDeck provides visible status and controls without opening Resource Monitor or the full VMware interface.
@@ -27,7 +27,10 @@ A small Windows floating widget for controlling already-created local VMware vir
 | UI-01 | Small, draggable floating window, compact and expanded modes, readable even at laptop resolution. |
 | UI-02 | Optional always-on-top, snap to screen edges, remember position and restore within a visible monitor work area. |
 | UI-03 | Minimize hides the widget. The tray menu provides Open VMDeck and Exit. Exiting VMDeck leaves all VM power states unchanged. |
-| UI-04 | Light and dark themes. The settings gear offers theme selection and VMware control tool discovery or browsing. |
+| UI-04 | Light and dark themes. The settings gear opens a separate owned panel for theme selection and VMware control tool discovery or browsing. |
+| UI-05 | One instance per Windows user/session. Further launches restore and activate the existing widget, including when hidden or minimized. |
+| UI-06 | An information icon beside the title opens structured offline help with version/build information. Help and Settings share the custom dialog frame, draggable heading and bottom Close button, with no native window controls; Esc closes either panel. |
+| UI-07 | Temporary notices expire after about eight seconds and clear when their workflow is restarted or resolved. Command errors clear on the next refresh after expiry or when the requested VM state is confirmed. Active status/SSH errors clear on recovery. An unrelated successful background check must not clear a newer action notice. |
 | CFG-01 | Persist saved VM list and selected VM, preferences and window position locally as JSON. Recover safely from invalid/missing config; never save credentials. |
 
 ## Interaction and UX
@@ -58,7 +61,7 @@ Read the current VM log and validate the current process identity (PID, expected
 - Graphs never interpolate unavailable readings or represent missing values as zero. No history persistence required.
 
 ### Linux guest monitoring
-Use a single read-only SSH session for each configured running VM. The optional setup wizard checks access before saving and offers public-key installation only on an explicit user action. Require an existing verified host key and noninteractive public-key authentication. Save only the SSH alias, never passwords or private keys. Stop polling on shutdown, removal, disable or application exit. If a session fails, show guest readings as unavailable and retry after 15 seconds. VM status still comes from vmrun.
+Use a single read-only SSH session for each configured running VM. The optional setup wizard checks access before saving and offers public-key installation only on an explicit user action. Require an existing verified host key and noninteractive public-key authentication. Save only the SSH alias, never passwords or private keys. Stop polling on shutdown, removal, disable or application exit. If a session fails, show guest readings as unavailable with an amber warning and retry after 15 seconds. An inline Retry action reconnects immediately in either layout; ignore late results from canceled sessions. VM status still comes from vmrun.
 - CPU uses consecutive aggregate /proc/stat readings. Count idle and I/O wait as idle and avoid double-counting guest counters. The first sample and counter resets have no CPU reading.
 - RAM uses MemTotal minus MemAvailable from /proc/meminfo, compared with the guest's reported total. Keep the existing Windows process comparison separate.
 

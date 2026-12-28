@@ -27,12 +27,17 @@ namespace VMDeck.Views
         private readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
         private readonly CancellationTokenSource closing = new CancellationTokenSource();
         private readonly DispatcherTimer metricsTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        private readonly DispatcherTimer noticeTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        private DateTime noticeExpiresUtc;
+        private string noticeSource;
+        private string lastVmwareError;
         private readonly HostMetrics hostMetrics = new HostMetrics();
         private bool exiting;
         private bool sampling;
         private IVmrun runner;
         private bool refreshing;
         private bool loading = true;
+        private Window settingsWindow;
         private VmEntry Selected => Selector.SelectedItem as VmEntry;
 
         public MainWindow() : this(Path.Combine(Environment.GetFolderPath(
@@ -44,6 +49,9 @@ namespace VMDeck.Views
         {
             file = settingsFile;
             InitializeComponent();
+            noticeTimer.Tick += (s, e) => ExpireNotice(DateTime.UtcNow);
+            // Keep the existing settings controls outside the widget's layout.
+            ((Panel)Preferences.Parent).Children.Remove(Preferences);
             KeyboardCues.Attach(this);
             KeyDown += (s, e) =>
             {
@@ -70,7 +78,7 @@ namespace VMDeck.Views
             ApplyPreferences();
             if (settings.Left.HasValue)
                 WindowStartupLocation = WindowStartupLocation.Manual;
-            Notice.Text = warning;
+            ShowNotice(warning, "settings");
             foreach (var vm in settings.Vms)
                 entries.Add(new VmEntry(vm));
 
@@ -105,6 +113,7 @@ namespace VMDeck.Views
             }
             timer.Stop();
             metricsTimer.Stop();
+            noticeTimer.Stop();
             closing.Cancel();
             foreach (var vm in entries)
                 vm.StopGuest();
@@ -125,7 +134,7 @@ namespace VMDeck.Views
             tray.DoubleClick += (s, e) => ShowWidget();
         }
 
-        private void ShowWidget()
+        internal void ShowWidget()
         {
             var left = settings.Left;
             var top = settings.Top;
@@ -202,8 +211,29 @@ namespace VMDeck.Views
 
         private void ToggleSettings(object sender, RoutedEventArgs args)
         {
-            Preferences.Visibility = Preferences.IsVisible ? Visibility.Collapsed : Visibility.Visible;
-            Gear.Background = (Brush)Resources[Preferences.IsVisible ? "FocusFill" : "Panel"];
+            ShowSettingsWindow();
+        }
+
+        internal Window ShowSettingsWindow()
+        {
+            if (settingsWindow != null)
+            {
+                settingsWindow.Activate();
+                return settingsWindow;
+            }
+
+            Preferences.Margin = new Thickness(0);
+            Preferences.Visibility = Visibility.Visible;
+            var dialog = CreatePanelWindow("VMDeck settings", Preferences, 500);
+            dialog.Closed += (s, e) =>
+            {
+                settingsWindow = null;
+                Gear.SetResourceReference(BackgroundProperty, "Panel");
+            };
+            settingsWindow = dialog;
+            Gear.SetResourceReference(BackgroundProperty, "FocusFill");
+            dialog.Show();
+            return dialog;
         }
 
         private void ToggleLocation(object sender, RoutedEventArgs args)
@@ -259,7 +289,7 @@ namespace VMDeck.Views
             SetColor("FocusFill", "#D7E8FF", "#39465C");
             Pin.Background = (Brush)Resources[settings.Topmost ? "FocusFill" : "Panel"];
             Pin.Foreground = (Brush)Resources[settings.Topmost ? "Logo" : "Ink"];
-            Gear.Background = (Brush)Resources[Preferences.Visibility == Visibility.Visible ? "FocusFill" : "Panel"];
+            Gear.Background = (Brush)Resources[settingsWindow != null ? "FocusFill" : "Panel"];
         }
 
         private void SetColor(string key, string light, string dark)
@@ -270,7 +300,7 @@ namespace VMDeck.Views
         private async void BrowseVmrun(object sender, RoutedEventArgs args)
         {
             var picker = new OpenFileDialog { Filter = "VMware command tool (vmrun.exe)|vmrun.exe" };
-            if (picker.ShowDialog(this) == true)
+            if (picker.ShowDialog(settingsWindow ?? this) == true)
                 await ChangeRunnerAsync(picker.FileName);
         }
 
@@ -281,9 +311,10 @@ namespace VMDeck.Views
 
         private async Task ChangeRunnerAsync(string path)
         {
+            ClearNotice("action");
             if (refreshing || entries.Any(vm => !vm.CanEdit))
             {
-                Notice.Text = "Wait for the current VMware check to finish.";
+                ShowNotice("Wait for the current VMware check to finish.");
                 return;
             }
 
@@ -303,7 +334,7 @@ namespace VMDeck.Views
             {
                 VmrunStatus.SetResourceReference(TextBlock.ForegroundProperty, "Stop");
                 VmrunStatus.Text = ex.Message;
-                Notice.Text = ex.Message;
+                ShowNotice(ex.Message, "vmware");
             }
         }
 
@@ -365,6 +396,8 @@ namespace VMDeck.Views
                 ToolState.Text = (settings.VmrunPath == null ? "Auto" : "Manual") + (available ? " · Ready" : " · Unavailable");
                 VmrunStatus.SetResourceReference(TextBlock.ForegroundProperty, available ? "Ink" : "Stop");
                 VmrunStatus.Text = available ? "Verified" : "Check VMware connection";
+                if (available)
+                    UpdateVmwareNotice(null);
             }
             catch (Exception ex)
             {
@@ -372,7 +405,7 @@ namespace VMDeck.Views
                 VmrunStatus.SetResourceReference(TextBlock.ForegroundProperty, "Stop");
                 VmrunStatus.Text = ex.Message;
                 ToolState.Text = "Unavailable";
-                Notice.Text = ex.Message;
+                UpdateVmwareNotice(ex.Message);
             }
             finally
             {
@@ -398,16 +431,18 @@ namespace VMDeck.Views
                 }).ToList();
                 settings.Selected = Selected?.Path;
                 settings.Save(file);
-                Notice.Text = null;
+                ClearNotice("save");
+                ClearNotice("settings");
             }
             catch (Exception ex)
             {
-                Notice.Text = "Could not save settings. " + ex.Message;
+                ShowNotice("Could not save settings. " + ex.Message, "save");
             }
         }
 
         private async void Add(object sender, RoutedEventArgs args)
         {
+            ClearNotice("action");
             var picker = new OpenFileDialog { Filter = "VMware virtual machine (*.vmx)|*.vmx" };
             if (picker.ShowDialog(this) != true)
                 return;
@@ -421,7 +456,7 @@ namespace VMDeck.Views
                 var vm = SavedVm.Create(dialog.VmName, picker.FileName);
                 if (entries.Any(item => string.Equals(item.Path, vm.Path, StringComparison.OrdinalIgnoreCase)))
                 {
-                    Notice.Text = "This VM is already saved.";
+                    ShowNotice("This VM is already saved.");
                     return;
                 }
 
@@ -432,7 +467,7 @@ namespace VMDeck.Views
             }
             catch (Exception ex)
             {
-                Notice.Text = ex.Message;
+                ShowNotice(ex.Message);
             }
         }
 
@@ -443,8 +478,71 @@ namespace VMDeck.Views
             button.ContextMenu.IsOpen = true;
         }
 
+        private void OpenHelp(object sender, RoutedEventArgs args) => CreateHelpWindow().ShowDialog();
+
+        internal Window CreateHelpWindow() => CreatePanelWindow("VMDeck help", new HelpContent(), 560, 600);
+
+        private Window CreatePanelWindow(string title, FrameworkElement body, double width, double? height = null)
+        {
+            var dialog = new Window
+            {
+                Title = title, Owner = this, ShowInTaskbar = false,
+                WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize,
+                AllowsTransparency = true, Background = Brushes.Transparent,
+                Width = width, MaxWidth = SystemParameters.WorkArea.Width,
+                MaxHeight = SystemParameters.WorkArea.Height,
+                SizeToContent = height.HasValue ? SizeToContent.Manual : SizeToContent.Height,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                FontFamily = FontFamily, FontSize = FontSize
+            };
+            if (height.HasValue)
+                dialog.Height = Math.Min(height.Value, SystemParameters.WorkArea.Height);
+            dialog.Resources.MergedDictionaries.Add(Resources);
+            dialog.SetResourceReference(ForegroundProperty, "Ink");
+            KeyboardCues.Attach(dialog);
+            var frame = new Border { CornerRadius = new CornerRadius(7),
+                BorderThickness = new Thickness(1), Padding = new Thickness(18) };
+            frame.SetResourceReference(Border.BackgroundProperty, "Surface");
+            frame.SetResourceReference(Border.BorderBrushProperty, "Edge");
+            var layout = new DockPanel();
+            var heading = new TextBlock { Text = title, FontSize = 18, FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(0, 0, 0, 16), Background = Brushes.Transparent };
+            heading.MouseLeftButtonDown += (s, e) =>
+            {
+                if (e.LeftButton == MouseButtonState.Pressed) dialog.DragMove();
+            };
+            DockPanel.SetDock(heading, Dock.Top);
+            layout.Children.Add(heading);
+            var close = new Button { Content = "Close", HorizontalAlignment = HorizontalAlignment.Right,
+                Margin = new Thickness(0, 16, 0, 0), IsCancel = true };
+            AutomationProperties.SetName(close, "Close");
+            close.Click += (s, e) => dialog.Close();
+            DockPanel.SetDock(close, Dock.Bottom);
+            layout.Children.Add(close);
+            var scroll = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+            layout.Children.Add(scroll);
+            frame.Child = layout;
+            dialog.Content = frame;
+            NameScope.SetNameScope(dialog, new NameScope());
+            dialog.RegisterName("ClosePanel", close);
+            dialog.RegisterName("PanelBody", body);
+            dialog.Closed += (s, e) => scroll.Content = null;
+            dialog.PreviewKeyDown += (s, e) =>
+            {
+                if (e.Key == Key.Escape) { e.Handled = true; dialog.Close(); }
+            };
+            return dialog;
+        }
+
+        private void RetryGuest(object sender, RoutedEventArgs args)
+        {
+            (((FrameworkElement)sender).DataContext as VmEntry)?.RetryGuest();
+        }
+
         private void ConfigureGuest(object sender, RoutedEventArgs args)
         {
+            ClearNotice("action");
             var vm = (VmEntry)((MenuItem)sender).DataContext;
             var dialog = new GuestWizard(this, vm, runner);
             if (dialog.ShowDialog() != true)
@@ -453,7 +551,7 @@ namespace VMDeck.Views
             var alias = dialog.Alias;
             if (entries.Any(other => other != vm && string.Equals(other.SshAlias, alias, StringComparison.OrdinalIgnoreCase)))
             {
-                Notice.Text = "This SSH alias is already assigned to another VM.";
+                ShowNotice("This SSH alias is already assigned to another VM.");
                 return;
             }
 
@@ -463,6 +561,7 @@ namespace VMDeck.Views
 
         private void Rename(object sender, RoutedEventArgs args)
         {
+            ClearNotice("action");
             var vm = (VmEntry)((Button)sender).DataContext;
             var dialog = new VmDialog(this, "Rename VM", "VM name", vm.Name, rename: true);
             if (dialog.ShowDialog() == true)
@@ -474,6 +573,7 @@ namespace VMDeck.Views
 
         private void Remove(object sender, RoutedEventArgs args)
         {
+            ClearNotice("action");
             var vm = (VmEntry)((MenuItem)sender).DataContext;
             if (vm == null || !vm.CanEdit)
                 return;
@@ -494,13 +594,14 @@ namespace VMDeck.Views
 
         private void OpenWorkstation(object sender, RoutedEventArgs args)
         {
+            ClearNotice("action");
             try
             {
                 Workstation.Open((runner as Vmrun ?? new Vmrun(settings.VmrunPath)).Executable);
             }
             catch (Exception ex)
             {
-                Notice.Text = "Could not open VMware Workstation. " + ex.Message;
+                ShowNotice("Could not open VMware Workstation. " + ex.Message);
             }
         }
 
@@ -523,7 +624,43 @@ namespace VMDeck.Views
 
         private Task PowerAsync(VmEntry vm, bool start)
         {
+            ClearNotice("action");
             return vm.PowerAsync(runner, start, closing.Token, TimeSpan.FromSeconds(45), TimeSpan.FromSeconds(2));
+        }
+
+        internal void UpdateVmwareNotice(string error)
+        {
+            if (error == null)
+                ClearNotice("vmware");
+            else if (lastVmwareError != error)
+                ShowNotice(error, "vmware");
+            lastVmwareError = error;
+        }
+
+        internal void ShowNotice(string text, string source = "action")
+        {
+            if (string.IsNullOrEmpty(text))
+                return;
+            Notice.Text = text;
+            noticeSource = source;
+            noticeExpiresUtc = DateTime.UtcNow.AddSeconds(8);
+            noticeTimer.Stop();
+            noticeTimer.Start();
+        }
+
+        internal void ClearNotice(string source = null)
+        {
+            if (source != null && source != noticeSource)
+                return;
+            noticeTimer.Stop();
+            Notice.Text = null;
+            noticeSource = null;
+        }
+
+        internal void ExpireNotice(DateTime utcNow)
+        {
+            if (utcNow >= noticeExpiresUtc)
+                ClearNotice();
         }
     }
 }

@@ -78,8 +78,8 @@ One WPF app and one small test project. Use .NET Framework-compatible tooling an
 - Create README.md for GitHub with requirements, setup, usage, optional SSH monitoring, privacy notes and build instructions.
 - Run tools/Package-VMDeck.ps1 to build, test and verify the app and setup guide before replacing dist/VMDeck.zip. Include the distributable ZIP in the release commit for owner review.
 
-## v1.1 maintenance
-The release scope is complete. Limit changes on this version to confirmed bug fixes. Verify the fix, rerun the Release tests and packaging task, then update the verification notes and share the changed ZIP for owner review.
+## v1.1.x maintenance
+The release scope is complete. Limit changes to maintenance fixes and owner-approved UX corrections. Verify each change, update the EXE and product patch versions together, rerun the Release tests and packaging task, then synchronize the README, setup guide, specification, UX reference and verification notes. Share the changed ZIP for owner review; the owner stages and commits manually.
 
 ## Testing principle
 Unit tests use test doubles and sanitized log/list fixtures, never a live VM. Manual integration tests run on the owner's Windows system. For each milestone, provide exact steps, expected outcome, build/test result and any blockers, then wait for user review.

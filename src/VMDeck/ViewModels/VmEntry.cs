@@ -16,10 +16,14 @@ namespace VMDeck.ViewModels
         private readonly MetricHistory history = new MetricHistory();
         private MetricPoint latest;
         private double? allocatedMiB;
+        private readonly Func<DateTime> utcNow;
+        private DateTime? messageExpiresUtc;
+        private bool? messageTarget;
 
         private readonly MetricHistory guestHistory = new MetricHistory();
         private CancellationTokenSource guestSession;
         private MetricPoint guestPoint;
+        private readonly Func<string, IProgress<MetricPoint>, CancellationToken, Task> monitorGuest;
 
         public string SshAlias { get; private set; }
         public bool GuestEnabled => SshAlias != null;
@@ -29,6 +33,16 @@ namespace VMDeck.ViewModels
         public double GuestRamPercent => guestPoint?.RamPercent ?? 0;
         public MetricPoint[] GuestSamples => Status == "Running" ? guestHistory.Snapshot() : null;
         public string GuestMessage { get; private set; }
+        public bool CanRetryGuest => ShowGuestMetrics && GuestMessage != null;
+
+        internal void RetryGuest()
+        {
+            if (!CanRetryGuest)
+                return;
+            StopGuest();
+            UpdateGuest();
+            Notify();
+        }
 
         internal void SetSshAlias(string alias)
         {
@@ -69,13 +83,13 @@ namespace VMDeck.ViewModels
                     return;
                 guestPoint = point;
                 guestHistory.Append(point ?? new MetricPoint());
-                GuestMessage = point == null ? "Guest readings unavailable. Check the SSH alias, key and known host." : null;
+                GuestMessage = point == null ? "Guest connection unavailable" : null;
                 Notify();
             });
             Task.Run(async () =>
             {
                 using (session)
-                    await GuestSsh.MonitorAsync(alias, readings, session.Token);
+                    await monitorGuest(alias, readings, session.Token);
             });
         }
 
@@ -141,8 +155,12 @@ namespace VMDeck.ViewModels
 
         public event PropertyChangedEventHandler PropertyChanged;
 
-        internal VmEntry(SavedVm vm)
+        internal VmEntry(SavedVm vm,
+            Func<string, IProgress<MetricPoint>, CancellationToken, Task> monitorGuest = null,
+            Func<DateTime> utcNow = null)
         {
+            this.utcNow = utcNow ?? (() => DateTime.UtcNow);
+            this.monitorGuest = monitorGuest ?? GuestSsh.MonitorAsync;
             Name = vm.Name;
             Path = vm.Path;
             SshAlias = vm.SshAlias;
@@ -164,7 +182,7 @@ namespace VMDeck.ViewModels
             Update(null, null);
         }
 
-        private void Update(HashSet<string> running, string message)
+        private void Update(HashSet<string> running, string message, bool transient = false, bool? target = null)
         {
             var previous = Status;
             Status = running == null ? "Unknown" : running.Contains(Path) ? "Running" : "Stopped";
@@ -174,6 +192,8 @@ namespace VMDeck.ViewModels
                 latest = history.Add(null, Environment.ProcessorCount);
             }
             Message = message;
+            messageExpiresUtc = transient && message != null ? utcNow().AddSeconds(8) : (DateTime?)null;
+            messageTarget = transient ? target : null;
             UpdateGuest();
             Notify();
         }
@@ -210,7 +230,19 @@ namespace VMDeck.ViewModels
                 if (!File.Exists(entry.Path))
                     entry.Update(null, "VM file unavailable. Check its path.");
                 else
-                    entry.Update(running, error ?? (entry.Status == "Unknown" ? null : entry.Message));
+                {
+                    // Retain a recent command error only while its requested state is still unmet.
+                    var pendingMessage = running != null && entry.messageExpiresUtc > entry.utcNow() &&
+                        running.Contains(entry.Path) != entry.messageTarget ? entry.Message : null;
+                    var expiry = entry.messageExpiresUtc;
+                    var target = entry.messageTarget;
+                    entry.Update(running, error ?? pendingMessage);
+                    if (pendingMessage != null && error == null)
+                    {
+                        entry.messageExpiresUtc = expiry;
+                        entry.messageTarget = target;
+                    }
+                }
             }
             return running != null;
         }
@@ -228,6 +260,8 @@ namespace VMDeck.ViewModels
             revision++;
             Status = start ? "Starting" : "Shutting down";
             Message = null;
+            messageExpiresUtc = null;
+            messageTarget = null;
             Notify();
 
             try
@@ -244,7 +278,7 @@ namespace VMDeck.ViewModels
 
                 if (running.Contains(Path) == start)
                 {
-                    Update(running, "Already in the requested state.");
+                    Update(running, null);
                     return;
                 }
 
@@ -267,13 +301,13 @@ namespace VMDeck.ViewModels
                     running = await runner.ListAsync();
                     if (running.Contains(Path) == start)
                     {
-                        Update(running, error);
+                        Update(running, null);
                         return;
                     }
 
                     if (clock.Elapsed >= timeout)
                     {
-                        Update(running, error ?? "Timed out waiting for the requested state.");
+                        Update(running, error ?? "Timed out waiting for the requested state.", true, start);
                         return;
                     }
 

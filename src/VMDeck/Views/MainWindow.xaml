@@ -8,6 +8,19 @@
         Foreground="{DynamicResource Ink}" FontFamily="Segoe UI" FontSize="13">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="VisibleWhen" />
+        <DataTemplate x:Key="GuestConnectionError">
+            <DockPanel LastChildFill="True">
+                <Button DockPanel.Dock="Right" Content="↻ Retry" Click="RetryGuest" Padding="6,2" Margin="10,0,0,0"
+                        VerticalAlignment="Center" ToolTip="Retry guest SSH connection now"
+                        AutomationProperties.Name="Retry guest SSH connection" />
+                <StackPanel VerticalAlignment="Center"
+                            ToolTip="If this continues, check the SSH alias, key and trusted host in SSH monitoring settings.">
+                    <TextBlock Text="{Binding GuestMessage}" TextWrapping="Wrap" Foreground="{DynamicResource Transition}" />
+                    <TextBlock Text="SSH may still be starting. Retrying automatically every 15 seconds."
+                               TextWrapping="Wrap" Foreground="{DynamicResource Muted}" FontSize="11" />
+                </StackPanel>
+            </DockPanel>
+        </DataTemplate>
         <Thickness x:Key="FocusThickness">2.25</Thickness>
         <Style x:Key="KeyboardFocus">
             <Setter Property="Control.Template">
@@ -15,7 +28,7 @@
                     <ControlTemplate>
                         <Border BorderBrush="{DynamicResource Focus}" BorderThickness="{StaticResource FocusThickness}"
                                 UseLayoutRounding="False"
-                                CornerRadius="6" Margin="-3" />
+                                CornerRadius="3" Margin="-3" />
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -32,12 +45,12 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Grid>
-                            <Border x:Name="Face" CornerRadius="4" Background="{TemplateBinding Background}"
+                            <Border x:Name="Face" CornerRadius="2" Background="{TemplateBinding Background}"
                                     BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
                                     Padding="{TemplateBinding Padding}">
                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Border>
-                            <Border x:Name="FocusRing" CornerRadius="4" BorderBrush="{DynamicResource Focus}"
+                            <Border x:Name="FocusRing" CornerRadius="2" BorderBrush="{DynamicResource Focus}"
                                     BorderThickness="{StaticResource FocusThickness}" UseLayoutRounding="False"
                                     IsHitTestVisible="False" Opacity="0" />
                         </Grid>
@@ -91,7 +104,7 @@
                             <ToggleButton Focusable="False" IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
                                 <ToggleButton.Template>
                                     <ControlTemplate TargetType="ToggleButton">
-                                        <Border Background="{DynamicResource Panel}" CornerRadius="5"
+                                        <Border Background="{DynamicResource Panel}" CornerRadius="2.5"
                                                 BorderBrush="{DynamicResource Edge}" BorderThickness="1">
                                             <Path Data="M0,0 L4,4 8,0" Stroke="{DynamicResource Ink}"
                                                   StrokeThickness="1.5" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,11,0" />
@@ -173,8 +186,8 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ProgressBar">
-                        <Border x:Name="PART_Track" Background="{DynamicResource Track}" CornerRadius="5">
-                            <Border x:Name="PART_Indicator" HorizontalAlignment="Left" CornerRadius="5"
+                        <Border x:Name="PART_Track" Background="{DynamicResource Track}" CornerRadius="2.5">
+                            <Border x:Name="PART_Indicator" HorizontalAlignment="Left" CornerRadius="2.5"
                                     Background="{DynamicResource Memory}" />
                         </Border>
                     </ControlTemplate>
@@ -185,7 +198,7 @@
             <Setter Property="Background" Value="{DynamicResource Panel}" />
             <Setter Property="BorderBrush" Value="{DynamicResource Edge}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="11" />
+            <Setter Property="CornerRadius" Value="5.5" />
             <Setter Property="Padding" Value="14,10" />
             <Setter Property="Margin" Value="0,0,0,10" />
         </Style>
@@ -248,7 +261,7 @@
             </Style.Triggers>
         </Style>
     </Window.Resources>
-    <Border CornerRadius="16" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Edge}"
+    <Border CornerRadius="8" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Edge}"
             BorderThickness="1.5" Padding="15,10,15,6">
         <StackPanel>
             <DockPanel Background="Transparent" MouseLeftButtonDown="Drag" Margin="0,0,0,10">
@@ -263,7 +276,13 @@
                 <Path DockPanel.Dock="Left" Data="M14,1 L27,8 V22 L14,29 1,22 V8 Z M1,8 L14,15 27,8 M14,15 V29"
                       Stroke="{DynamicResource Logo}" StrokeThickness="2.6" StrokeLineJoin="Round"
                       VerticalAlignment="Center" Margin="0,0,10,0" />
-                <TextBlock Text="VMDeck" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="VMDeck" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <Button x:Name="Help" Style="{StaticResource Icon}" Content="&#xE946;" Click="OpenHelp"
+                            Width="23" Height="23" FontSize="13" Margin="6,0,0,0" VerticalAlignment="Center"
+                            BorderBrush="Transparent" Background="Transparent"
+                            AutomationProperties.Name="VMDeck help" />
+                </StackPanel>
             </DockPanel>
             <Border x:Name="Preferences" Style="{StaticResource Tile}" Visibility="Collapsed">
                 <StackPanel>
@@ -301,8 +320,9 @@
                 </DockPanel>
                 <TextBlock Style="{StaticResource OptionalText}" Text="{Binding SelectedItem.Message, ElementName=Selector}"
                            Margin="0,0,0,6" TextWrapping="Wrap" Foreground="{DynamicResource Stop}" />
-                <TextBlock Style="{StaticResource OptionalText}" Text="{Binding SelectedItem.GuestMessage, ElementName=Selector}"
-                           Margin="0,0,0,6" TextWrapping="Wrap" Foreground="{DynamicResource Stop}" />
+                <ContentControl Content="{Binding SelectedItem, ElementName=Selector}"
+                                ContentTemplate="{StaticResource GuestConnectionError}" Margin="0,0,0,6"
+                                Visibility="{Binding SelectedItem.CanRetryGuest, ElementName=Selector, Converter={StaticResource VisibleWhen}, FallbackValue=Collapsed}" />
                 <Border BorderBrush="{DynamicResource Edge}" BorderThickness="0,1,0,0" Padding="3,9,3,5">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -318,7 +338,7 @@
                         <DockPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,7,0,0"
                                    DataContext="{Binding SelectedItem, ElementName=Selector}"
                                    Visibility="{Binding ShowGuestMetrics, Converter={StaticResource VisibleWhen}, FallbackValue=Collapsed}">
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding GuestRam, StringFormat='Guest RAM   {0}'}" />
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding GuestRam, StringFormat='Guest RAM   {0}'}" FontWeight="SemiBold" />
                             <TextBlock Text="{Binding GuestCpu, StringFormat='Guest CPU   {0}'}" FontWeight="SemiBold" />
                         </DockPanel>
                     </Grid>
@@ -394,7 +414,7 @@
                                                                 <ControlTemplate TargetType="ContextMenu">
                                                                     <Border Background="{TemplateBinding Background}"
                                                                             BorderBrush="{TemplateBinding BorderBrush}"
-                                                                            BorderThickness="1" CornerRadius="6" Padding="3">
+                                                                            BorderThickness="1" CornerRadius="3" Padding="3">
                                                                         <ItemsPresenter />
                                                                     </Border>
                                                                 </ControlTemplate>
@@ -424,7 +444,7 @@
                                                     </Button.ContextMenu>
                                                 </Button>
                                             </StackPanel>
-                                            <Border DockPanel.Dock="Right" CornerRadius="14" Padding="8,5" Margin="6,0,8,0"
+                                            <Border DockPanel.Dock="Right" CornerRadius="7" Padding="8,5" Margin="6,0,8,0"
                                                     VerticalAlignment="Center" Background="{DynamicResource Surface}">
                                                 <StackPanel Orientation="Horizontal">
                                                     <Ellipse Style="{StaticResource Dot}" />
@@ -475,8 +495,9 @@
                                             </Grid>
                                         </Border>
                                         <StackPanel Visibility="{Binding GuestEnabled, Converter={StaticResource VisibleWhen}}">
-                                            <TextBlock Text="{Binding GuestMessage}" Style="{StaticResource OptionalText}" TextWrapping="Wrap"
-                                                       Margin="0,5,0,0" Foreground="{DynamicResource Stop}" />
+                                            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource GuestConnectionError}"
+                                                            Margin="0,5,0,0"
+                                                            Visibility="{Binding CanRetryGuest, Converter={StaticResource VisibleWhen}}" />
                                             <Grid Margin="0,5,0,0">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="0.9*" />

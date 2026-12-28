@@ -1,6 +1,10 @@
 ﻿using System;
 using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Threading;
 using VMDeck.Services;
+using VMDeck.ViewModels;
 
 namespace VMDeck.Tests
 {
@@ -32,6 +36,67 @@ namespace VMDeck.Tests
                 throw new Exception("Expected invalid RAM counters.");
             }
             catch (InvalidDataException) { }
+            CheckRetry();
+        }
+
+        private static void CheckRetry()
+        {
+            var previous = SynchronizationContext.Current;
+            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+            var path = Path.GetTempFileName();
+            VmEntry vm = null;
+            try
+            {
+                var attempts = new System.Collections.Concurrent.ConcurrentQueue<IProgress<MetricPoint>>();
+                int canceled = 0;
+                vm = new VmEntry(new SavedVm { Name = "Test", Path = path, SshAlias = "test" },
+                    (alias, readings, token) =>
+                    {
+                        var finished = new TaskCompletionSource<bool>();
+                        token.Register(() => { Interlocked.Increment(ref canceled); finished.TrySetResult(true); });
+                        attempts.Enqueue(readings);
+                        readings.Report(null);
+                        return finished.Task;
+                    });
+                Check(!vm.CanRetryGuest);
+                var runner = new FakeVmrun();
+                runner.Running.Add(path);
+                VmEntry.RefreshAsync(runner, new[] { vm }).GetAwaiter().GetResult();
+                PumpUntil(() => vm.CanRetryGuest);
+                IProgress<MetricPoint> first;
+                Check(attempts.TryDequeue(out first));
+                Check(vm.GuestMessage == "Guest connection unavailable" && vm.IsRunning);
+                vm.RetryGuest();
+                Check(!vm.CanRetryGuest && canceled == 1);
+                PumpUntil(() => vm.CanRetryGuest);
+                IProgress<MetricPoint> second;
+                Check(attempts.TryDequeue(out second));
+                second.Report(new MetricPoint { Cpu = 25 });
+                PumpUntil(() => vm.GuestMessage == null);
+                first.Report(null); // Late results from the canceled session must be ignored.
+                Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.Background, new Action(() => { }));
+                Check(!vm.CanRetryGuest && vm.GuestCpu == "25.0%" && vm.IsRunning);
+                runner.Running.Clear();
+                VmEntry.RefreshAsync(runner, new[] { vm }).GetAwaiter().GetResult();
+                Check(!vm.CanRetryGuest && vm.GuestMessage == null && canceled == 2);
+            }
+            finally
+            {
+                vm?.StopGuest();
+                File.Delete(path);
+                SynchronizationContext.SetSynchronizationContext(previous);
+            }
+        }
+
+        private static void PumpUntil(Func<bool> ready)
+        {
+            var deadline = DateTime.UtcNow.AddSeconds(5);
+            while (!ready() && DateTime.UtcNow < deadline)
+            {
+                Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.Background, new Action(() => { }));
+                Thread.Sleep(10);
+            }
+            Check(ready());
         }
 
         private static void Check(bool passed)

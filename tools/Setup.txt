@@ -1,4 +1,4 @@
-﻿VMDeck v1.1 | Windows setup
+﻿VMDeck v1.1.1 | Windows setup | EXE build 1.1.1.0
 
 Requirements
 Windows 10 or 11 x64, .NET Framework 4.8 or later, and VMware Workstation
@@ -15,11 +15,20 @@ Start
 5. Use the mode button to switch views. Drag the title bar to move the
    widget. Minimize keeps it running. Right-click the tray icon for
    Open VMDeck or Exit. Exit leaves all VMs alone.
+6. Launching the EXE again restores the existing widget. Before updating,
+   Exit old copies from the tray, extract the new ZIP and run its EXE.
+   Check that any pinned shortcut points to the updated copy.
+
+Widget settings
+The gear opens a separate panel for theme and VMware tool selection.
+Drag its heading to move it. Close at the bottom or Esc dismisses it.
 
 Readings
 Host covers Windows. VM covers the verified VMware process. Guest covers
 Linux itself. CPU needs two samples. Uptime estimates process age.
 A missing reading is unavailable. Delete VM removes only the saved entry.
+Temporary notices clear after about eight seconds or when the action is
+restarted. Connection warnings clear when the connection recovers.
 
 Optional Linux monitoring
 1. Start the VM and verify its SSH profile in Windows Terminal.
@@ -29,6 +38,15 @@ Optional Linux monitoring
    password only in the terminal. Retry and save after a successful test.
    Follow the wizard instructions if you need to create a key.
 5. Turn off disables monitoring. VMDeck stores no passwords or keys.
+6. SSH may take a little longer to become available after boot. If guest
+   readings are unavailable, VMDeck retries every 15 seconds. Click Retry
+   beside the message to reconnect immediately. If it keeps failing,
+   check the SSH alias, key and trusted host in SSH monitoring settings.
+
+Help
+Click the small information icon beside the VMDeck title for a structured
+offline guide with version/build information. Drag its heading to move
+it. Use Close at the bottom or Esc to dismiss it.
 
 Settings are in %LOCALAPPDATA%\VMDeck\settings.json. They contain local
 VM paths, preferences and optional SSH aliases.

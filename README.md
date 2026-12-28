@@ -1,12 +1,14 @@
-﻿# VMDeck v1.1
+﻿# VMDeck v1.1.1
 
 VMDeck is a floating Windows widget for managing existing local VMware Workstation VMs. Start a VM in the background, request a graceful shutdown, and see what the host and each VM are using.
 
 ![VMDeck expanded dashboard showing host, VM and optional Linux guest readings](docs/ux/expanded-dark.png)
 
-[Compact view](docs/ux/compact-light.png) · [Project overview](VMDeck_Project_Overview.pdf) · [UX specification](UX_SPECIFICATION.md)
+[Compact view](docs/ux/compact-light.png) · [Simple PDF guide](VMDeck_Project_Overview.pdf) · [UX specification](UX_SPECIFICATION.md)
 
-**v1.1 is in maintenance mode.** Changes for this version are limited to bug fixes.
+The PDF guide and dashboard captures reflect v1.1.1, including the separate Help/Settings panels and guest retry controls. The pictures use sample data.
+
+**v1.1.1 is a maintenance release.** It fixes duplicate launches and guest connection retry controls, and makes help and settings consistent with the widget. EXE file version: **1.1.1.0**.
 
 ## Getting started
 
@@ -21,10 +23,13 @@ VMDeck checks the running list every three seconds. **Stopped** means the VM is 
 
 ## Using the widget
 
-- Drag the title bar to move the widget. It snaps near screen edges. Use the pin to keep it on top and the gear to switch themes.
+- Drag the title bar to move the widget. It snaps near screen edges. Use the pin to keep it on top. The gear opens a separate settings panel for themes and VMware tool selection.
+- Click the information icon beside **VMDeck** for structured offline help and version/build information. Help and Settings have draggable headings and a bottom **Close** button; **Esc** also closes them.
 - The mode button switches between all VM tiles and a compact selector. Compact mode shows host totals and optional guest readings.
 - The pencil edits the display name. **Show Locations** reveals saved paths. **⋯ → Delete VM** removes only the saved entry after confirmation.
 - **Esc** cancels a dialog or hides the main window. Minimize keeps monitoring in the tray. Right-click the tray icon for **Open VMDeck** or **Exit**. Exiting leaves VMs running.
+- Launching the EXE again restores the existing hidden or minimized widget. VMDeck uses one instance per Windows user/session. Exit old copies from the tray before replacing the EXE during an update; update a pinned shortcut if it points to an older extracted folder.
+- Temporary notices, such as an already-saved VM, clear after about eight seconds or when a new action starts. Command errors clear when the requested state is confirmed or the notice expires. Active VMware/SSH problems remain visible until they recover.
 
 ## Reading the numbers
 
@@ -43,7 +48,9 @@ VMDeck samples about every two seconds. CPU needs two readings. Missing data lea
 3. If the server rejects the key, follow the wizard’s **Install public key** step. Enter your Linux password only in the terminal. If the dedicated key is missing, the wizard gives the Windows key-generation command. Never overwrite an existing key.
 4. Click **Retry**, then **Save** after the test succeeds. **Turn off** disables guest monitoring.
 
-VMDeck uses noninteractive key authentication for monitoring. A failed connection shows guest readings as unavailable while Windows readings continue. Settings live in `%LOCALAPPDATA%\VMDeck\settings.json` and include VM paths, preferences and configured SSH aliases. Passwords and private keys stay out of those settings. Protect the private key in your Windows SSH folder.
+VMDeck uses noninteractive key authentication for monitoring. SSH may still be starting after a VM boots. A failed connection shows an amber guest warning and retries automatically every 15 seconds while Windows readings continue. Click **↻ Retry** beside that warning to reconnect immediately; you do not need to reopen the setup wizard. If it persists, check the SSH alias, key and trusted host in SSH monitoring settings.
+
+Settings live in `%LOCALAPPDATA%\VMDeck\settings.json` and include VM paths, preferences and configured SSH aliases. Passwords and private keys stay out of those settings. Protect the private key in your Windows SSH folder.
 
 ## Build and test
 
@@ -68,3 +75,5 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tools\Package-VM
 It builds Release, runs the tests, and verifies the extracted app and [setup guide](tools/Setup.txt) before replacing [dist/VMDeck.zip](dist/VMDeck.zip). Commit that ZIP with the corresponding source changes to share the latest build. The archive contains only VMDeck.exe and Setup.txt.
 
 Automated tests simulate power operations. See [verification notes](PROGRESS.md), [project requirements](SPECIFICATION.md) and the [implementation plan](IMPLEMENTATION_PLAN.md).
+
+The [PDF guide's editable source](docs/VMDeck_Project_Overview.html) uses the screenshots in `docs/ux`. After updating the source for a release, run `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tools\Export-Overview.ps1` to regenerate the PDF with installed Chrome or Edge. The script checks the source version against the Release EXE before exporting.
